@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **O 403 do firewall do BCB passa a dizer o que é e o que fazer.** Desde ~29/11/2026 o Banco Central recusa
+  pedidos que saem da rede da Cloudflare, onde roda o servidor hospedado (medido em 02/12/2026: 403 em 8 de 8
+  pedidos saídos de um Worker; 200 de outras redes, com qualquer User-Agent). A ferramenta respondia só "Erro
+  na API do BCB: 403". Agora a mensagem traz o código de erro do BCB, diz que não é a série nem o período e, no
+  servidor hospedado, aponta a versão local (`npx -y bcb-br-mcp`), que consulta direto do computador do usuário.
+
 ### Changed
 
 - **A leitura do envelope para a telemetria passa a vir do `@sbissoli/mcp-telemetry` 0.1.0**

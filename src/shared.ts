@@ -531,6 +531,10 @@ function traduzirErroDaOrigem(erro: unknown, pequeno: boolean, orcamentoMs: numb
     );
   }
 
+  if (erro.kind === "http_4xx" && erro.status === 403) {
+    return new ErroHttpBcb(403, mensagemDoBloqueio(erro));
+  }
+
   if (erro.kind === "http_4xx") {
     return new ErroHttpBcb(erro.status ?? 400, `Erro na API do BCB: ${erro.status}`);
   }
@@ -571,6 +575,38 @@ function traduzirErroDaOrigem(erro: unknown, pequeno: boolean, orcamentoMs: numb
   return new ErroDaOrigem(
     `Falha após ${contarTentativas(erro.attempts)}: ${descreverFalha(erro, orcamentoMs)}`,
     erro.kind === "malformed_body" ? "nao_encontrado" : "fonte"
+  );
+}
+
+/** No Worker da Cloudflare o runtime se identifica assim; no Node, `navigator.userAgent` é "Node.js/<versão>". */
+export function rodandoNoServidorHospedado(): boolean {
+  return (globalThis as { navigator?: { userAgent?: string } }).navigator?.userAgent === "Cloudflare-Workers";
+}
+
+/**
+ * 403 da API do BCB = o firewall dele (Azure Front Door) recusou o pedido pela REDE de onde ele saiu.
+ * Medido em 02/12/2026: a mesma URL responde 200 daqui e de um runner do GitHub, com qualquer
+ * User-Agent (inclusive o deste servidor), e 403 em 8 de 8 pedidos saídos da Cloudflare (data center
+ * de São Paulo, egresso `2a06:98c0:3600::103`), com a página "A sua requisição foi rejeitada" e um
+ * código de erro. Na telemetria do canal hospedado, os erros das tools do SGS subiram de ~10% (até
+ * 28/11) para 44% em 01/12 e 85% em 02/12. Não é a série nem o pedido: é o canal. A mensagem diz
+ * isso e o que fazer — no hospedado, a versão local consulta direto do computador do usuário.
+ */
+export function mensagemDoBloqueio(erro: { body?: string | undefined }): string {
+  const codigo = /C[oó]digo de erro:\s*([A-Za-z0-9-]+)/.exec(erro.body ?? "")?.[1] ?? null;
+  const ref = codigo ? ` (código de erro do BCB: ${codigo})` : "";
+  if (rodandoNoServidorHospedado()) {
+    return (
+      `A API do BCB recusou o pedido com HTTP 403${ref}: o firewall do Banco Central está rejeitando pedidos que ` +
+      "saem da rede da Cloudflare, onde este servidor hospedado roda (medido em 02/12/2026; a mesma consulta " +
+      "responde normalmente de outras redes). Não é a série nem o período. Para consultar agora, use a versão " +
+      "local, que pede direto do computador do usuário: `npx -y bcb-br-mcp` (configuração em " +
+      "https://github.com/SidneyBissoli/bcb-br-mcp#readme)."
+    );
+  }
+  return (
+    `A API do BCB recusou o pedido com HTTP 403${ref}: o firewall do Banco Central rejeitou a rede de onde o ` +
+    "pedido saiu. Não é a série nem o período; tente de outra rede ou mais tarde."
   );
 }
 
