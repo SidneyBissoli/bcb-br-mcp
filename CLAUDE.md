@@ -337,6 +337,16 @@ Secrets necessários: `NPM_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_I
   HTML não é sinal de bloqueio de UA — é a origem fora. O servidor degrada com
   `isError`, a busca degrada para o catálogo curado, e o smoke distingue isso de
   falha nossa.
+- **Desde ~29/11/2026 o firewall do BCB recusa (HTTP 403) pedidos que saem da REDE DA CLOUDFLARE.**
+  Medido em 02/12/2026: a mesma URL do SGS responde 200 de outras redes (laptop, runner do GitHub) com
+  qualquer User-Agent, inclusive o deste servidor, e 403 em 8 de 8 pedidos saídos de um Worker (data
+  center GRU, egresso `2a06:98c0:3600::103`), com a página "A sua requisição foi rejeitada" do Azure
+  Front Door e um código de erro. Erros das tools do SGS no canal hospedado: ~10% até 28/11, 44% em
+  01/12, 85% em 02/12. Não é UA, não é série: é o canal. `mensagemDoBloqueio` (`shared.ts`) diz isso
+  ao modelo e aponta a versão local no hospedado (`rodandoNoServidorHospedado`, pelo
+  `navigator.userAgent` do workerd). O npm/stdio não é afetado. O smoke pós-deploy fica VERMELHO
+  enquanto durar — de propósito: o produto hospedado está quebrado (a sonda do runner vê a fonte de pé).
+  Para medir de dentro da Cloudflare sem deploy: um script mínimo em `wrangler dev --remote`.
 - **O Olinda não pagina e não conta.** Sem `@odata.nextLink`, sem page size
   padrão, sem corte server-side, e `$count=true` é ignorado (contamos
   client-side). Consulta sem filtro NÃO completa — por isso as tools de Focus
