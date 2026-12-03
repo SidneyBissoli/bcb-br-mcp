@@ -346,6 +346,39 @@ describe("fetch comum (1.15.0): o que mudou e o que se preservou", () => {
     expect(fetch406).toHaveBeenCalledTimes(1);
   });
 
+  it("403 do firewall do BCB (rede bloqueada): UMA requisição, código de erro e o que fazer", async () => {
+    // Corpo medido em 02/12/2026 num pedido saído da Cloudflare (São Paulo): a página do Azure Front Door.
+    const pagina =
+      "<!doctype html><html lang=\"en\"><head><title>Banco Central do Brasil</title></head><body>" +
+      "<h1>Requisição inválida</h1><p>Seu \"browser\" (ou o servidor proxy) enviou uma requisição inválida ao servidor. " +
+      "A sua requisição foi rejeitada.</p><p>Código de erro: 20261202T010001Z-17b7685d46fbt4rrhC1GRUqrkg00000007qg000000004z9e</p>" +
+      "</body></html>";
+    const f403 = vi.fn(async () => new Response(pagina, { status: 403, headers: { "content-type": "text/html" } }));
+    vi.stubGlobal("fetch", f403);
+
+    const local = (await fetchBcbApi(GRANDE, CONFIG.TIMEOUT_MS, CONFIG.MAX_RETRIES).catch((e: unknown) => e)) as ErroHttpBcb;
+    expect(local).toBeInstanceOf(ErroHttpBcb);
+    expect(local.status).toBe(403);
+    expect(local.classe).toBe("fonte");
+    expect(local.message).toContain("20261202T010001Z-17b7685d46fbt4rrhC1GRUqrkg00000007qg000000004z9e");
+    expect(local.message).toContain("rejeitou a rede de onde o pedido saiu");
+    expect(local.message).not.toContain("npx"); // na versão local, mandar para a versão local seria inútil
+    expect(f403).toHaveBeenCalledTimes(1);
+
+    // No Worker da Cloudflare (o canal bloqueado), a mensagem aponta a versão local.
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    const hospedado = (await fetchBcbApi(GRANDE, CONFIG.TIMEOUT_MS, CONFIG.MAX_RETRIES).catch((e: unknown) => e)) as ErroHttpBcb;
+    expect(hospedado.message).toContain("rede da Cloudflare");
+    expect(hospedado.message).toContain("npx -y bcb-br-mcp");
+  });
+
+  it("403 sem a página: mensagem sem código, sem inventar um", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })));
+    const e = (await fetchBcbApi(GRANDE, CONFIG.TIMEOUT_MS, CONFIG.MAX_RETRIES).catch((x: unknown) => x)) as ErroHttpBcb;
+    expect(e.status).toBe(403);
+    expect(e.message).not.toContain("código de erro");
+  });
+
   it("5xx repete e, esgotado, a mensagem traz o status e a contagem", async () => {
     vi.useFakeTimers();
     const f = vi.fn(async () => new Response("", { status: 503 }));
