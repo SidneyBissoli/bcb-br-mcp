@@ -541,3 +541,34 @@ describe("bcb_focus_referencias", () => {
     expect(out.observacaoFalhas).toContain("SEM `indicador`");
   });
 });
+
+describe("teto de linhas do Olinda (1.20.0)", () => {
+  // Sonda de 04/12/2026: o Focus da Selic de 2024 tem 8.096 coletas; com `$top=5000` a tool dizia
+  // "5000" e omitia janeiro a maio sem aviso. Agora pede uma linha a mais e recusa quando ela vem.
+  const args = { indicador: "IPCA", horizonte: "anual", referencia: "2027", dataInicial: "2026-01-01", dataFinal: "2026-12-31" };
+
+  it("janela com mais de 5.000 coletas é recusada, não cortada em silêncio", async () => {
+    mockOlinda(Array.from({ length: 5001 }, () => LINHA_ANUAL));
+    const r = await call("bcb_focus_expectativas", args);
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/mais de 5\.000 registros na fonte, que não pagina/);
+    expect(r.content[0].text).toMatch(/Estreite a janela/);
+    expect(fetchCalls[0]).toContain("$top=5001");
+  });
+
+  it("exatamente 5.000 coletas cabem, e saem paginadas com o total", async () => {
+    mockOlinda(Array.from({ length: 5000 }, () => LINHA_ANUAL));
+    const out = structured(await call("bcb_focus_expectativas", { ...args, limite: 500, pagina: 3 }));
+    expect(out.totalRegistros).toBe(5000);
+    expect([out.pagina, out.totalPaginas, out.temMais]).toEqual([3, 25, true]);
+    expect((out.expectativas as unknown[]).length).toBe(200);
+    expect(out.observacao).toMatch(/^Páginas de até 200 coletas: o `limite` de 500/);
+  });
+
+  it("página além do fim volta vazia, dizendo quantas páginas há", async () => {
+    mockOlinda([LINHA_ANUAL, LINHA_ANUAL]);
+    const out = structured(await call("bcb_focus_expectativas", { ...args, pagina: 2 }));
+    expect(out.expectativas).toEqual([]);
+    expect(out.observacao).toBe("A página 2 passa do fim: a seleção tem 2 coletas em 1 página(s).");
+  });
+});

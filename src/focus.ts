@@ -27,6 +27,7 @@
 import {
   EXPECTATIVAS_ODATA,
   OLINDA_MAX_LINHAS,
+  OLINDA_TOP_COM_SONDA,
   consultarOData,
   hojeIso,
   montarUrlOData,
@@ -41,6 +42,12 @@ import {
   erroResult,
   leituraRemota,
   mensagemDeErro,
+  observacaoDaPagina,
+  PAGINA_INPUT,
+  PAGINA_OUTPUT,
+  paginar,
+  tamanhoDaPagina,
+  avisoDePaginaReduzida,
   type ToolDefinition,
   type ToolResult
 } from "./shared.js";
@@ -247,6 +254,7 @@ export interface ArgsExpectativas {
   top5?: boolean;
   suavizada?: boolean;
   limite?: number;
+  pagina?: number;
 }
 
 export async function handleFocusExpectativas(
@@ -320,14 +328,15 @@ export async function handleFocusExpectativas(
   const url = montarUrlOData(EXPECTATIVAS_ODATA, {
     recurso: args.top5 === true ? (recurso.top5 as string) : recurso.consenso,
     filtro,
-    top: OLINDA_MAX_LINHAS
+    top: OLINDA_TOP_COM_SONDA
   });
 
   try {
-    const linhas = await consultarOData(url, timeoutMs, maxRetries);
-    const limite = args.limite ?? 50;
+    const linhas = await consultarOData(url, timeoutMs, maxRetries, OLINDA_MAX_LINHAS);
     const normalizadas = linhas.map(normalizarExpectativa).sort(maisRecentePrimeiro);
-    const expectativas = normalizadas.slice(0, limite);
+    const { tamanho, reduzido } = tamanhoDaPagina(args.limite, 50, PAGINA_FOCUS);
+    const pag = paginar(normalizadas, tamanho, args.pagina);
+    const expectativas = pag.itens;
 
     const payload: Record<string, unknown> = {
       indicador: args.indicador,
@@ -342,14 +351,17 @@ export async function handleFocusExpectativas(
       },
       // Contagem client-side: a fonte ignora `$count=true`.
       totalRegistros: normalizadas.length,
+      pagina: pag.pagina,
+      totalPaginas: pag.totalPaginas,
+      temMais: pag.temMais,
       expectativas,
       urlConsulta: url,
       consultadoEm: new Date().toISOString()
     };
 
-    if (expectativas.length < normalizadas.length) {
-      payload.observacao = `Exibindo ${expectativas.length} de ${normalizadas.length} coletas; aumente 'limite' ou estreite a janela.`;
-    }
+    const observacaoPagina = observacaoDaPagina(pag, normalizadas.length, "coletas");
+    const reducao = reduzido ? avisoDePaginaReduzida(args.limite as number, PAGINA_FOCUS, "coletas") : "";
+    if (observacaoPagina || reducao) payload.observacao = `${reducao}${observacaoPagina ?? ""}`.trim();
     if (normalizadas.length === 0) {
       payload.observacao =
         "Nenhuma expectativa nesta janela. Confirme o nome do indicador e a referência com " +
@@ -371,6 +383,9 @@ export async function handleFocusExpectativas(
   }
 }
 
+/** Coletas que cabem numa resposta (~310 caracteres cada: 200 ≈ 62 mil). Medido na sonda de 04/12/2026. */
+const PAGINA_FOCUS = 200;
+
 // ==================== bcb_focus_selic ====================
 
 export interface ArgsSelic {
@@ -379,6 +394,7 @@ export interface ArgsSelic {
   dataFinal?: string;
   top5?: boolean;
   limite?: number;
+  pagina?: number;
 }
 
 export async function handleFocusSelic(
@@ -395,14 +411,15 @@ export async function handleFocusSelic(
   const url = montarUrlOData(EXPECTATIVAS_ODATA, {
     recurso: args.top5 === true ? RECURSO_SELIC.top5 : RECURSO_SELIC.consenso,
     filtro,
-    top: OLINDA_MAX_LINHAS
+    top: OLINDA_TOP_COM_SONDA
   });
 
   try {
-    const linhas = await consultarOData(url, timeoutMs, maxRetries);
-    const limite = args.limite ?? 50;
+    const linhas = await consultarOData(url, timeoutMs, maxRetries, OLINDA_MAX_LINHAS);
     const normalizadas = linhas.map(normalizarExpectativa).sort(maisRecentePrimeiro);
-    const expectativas = normalizadas.slice(0, limite);
+    const { tamanho, reduzido } = tamanhoDaPagina(args.limite, 50, PAGINA_FOCUS);
+    const pag = paginar(normalizadas, tamanho, args.pagina);
+    const expectativas = pag.itens;
 
     const payload: Record<string, unknown> = {
       base: args.top5 === true ? "top5" : "consenso",
@@ -413,6 +430,9 @@ export async function handleFocusSelic(
         janelaPadrao: janela.padrao
       },
       totalRegistros: normalizadas.length,
+      pagina: pag.pagina,
+      totalPaginas: pag.totalPaginas,
+      temMais: pag.temMais,
       expectativas,
       urlConsulta: url,
       consultadoEm: new Date().toISOString(),
@@ -421,9 +441,9 @@ export async function handleFocusSelic(
         "isso que ela é separada de bcb_focus_expectativas."
     };
 
-    if (expectativas.length < normalizadas.length) {
-      payload.observacao = `Exibindo ${expectativas.length} de ${normalizadas.length} coletas; aumente 'limite' ou estreite a janela.`;
-    }
+    const observacaoPagina = observacaoDaPagina(pag, normalizadas.length, "coletas");
+    const reducao = reduzido ? avisoDePaginaReduzida(args.limite as number, PAGINA_FOCUS, "coletas") : "";
+    if (observacaoPagina || reducao) payload.observacao = `${reducao}${observacaoPagina ?? ""}`.trim();
     if (normalizadas.length === 0) {
       payload.observacao =
         "Nenhuma expectativa de Selic nesta janela. Reuniões usam o formato R1/2026 (1ª reunião de 2026); a " +
@@ -557,13 +577,13 @@ export async function handleFocusReferencias(
       recurso: plano.recurso,
       select: plano.campoReferencia ? ["Indicador", plano.campoReferencia] : ["Indicador"],
       filtro,
-      top: OLINDA_MAX_LINHAS
+      top: OLINDA_TOP_COM_SONDA
     });
     return { plano, url };
   });
 
   const respostas = await Promise.allSettled(
-    consultas.map(c => consultarOData(c.url, timeoutMs, maxRetries))
+    consultas.map(c => consultarOData(c.url, timeoutMs, maxRetries, OLINDA_MAX_LINHAS))
   );
 
   const indicadoresUniao = new Set<string>();
@@ -727,8 +747,10 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
       "da referência, chame bcb_focus_referencias primeiro — o conjunto de indicadores MUDA por horizonte, e " +
       "pedir um indicador no horizonte em que a fonte não o publica é a causa mais comum de resposta vazia. " +
       "Retorna: `indicador`, `horizonte`, `base` (consenso|top5), `filtro` (referencia, dataInicial, dataFinal, " +
-      "janelaPadrao, suavizada), `totalRegistros`, `expectativas` (array normalizado), `urlConsulta`, " +
-      "`consultadoEm` e, quando aplicável, `observacao`. Sem datas, a janela padrão é de 30 dias. " +
+      "janelaPadrao, suavizada), `totalRegistros`, `pagina`, `totalPaginas`, `temMais`, `expectativas` " +
+      "(array normalizado), `urlConsulta`, `consultadoEm` e, quando aplicável, `observacao`. Sem datas, a " +
+      "janela padrão é de 30 dias. " + "Página: `totalRegistros` é a seleção inteira; a lista vem em páginas (`limite`, `pagina`), com `pagina`, `totalPaginas` e `temMais` — quando `temMais` vier true, peça a página seguinte. " +
+      "Janela com mais de 5.000 coletas na fonte (que não pagina) é recusada: estreite as datas. " +
       NOTA_FOCUS,
     annotations: leituraRemota("Expectativas de mercado (Focus)"),
     inputSchema: {
@@ -752,7 +774,8 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
         dataFinal: { type: "string" as const, description: "Fim da janela de COLETA (yyyy-MM-dd ou dd/MM/yyyy). Padrão: hoje." },
         top5: { type: "boolean" as const, description: "Expectativas do Top 5 (as cinco instituições mais assertivas) em vez do consenso; existe nos cinco horizontes", default: false },
         suavizada: { type: "boolean" as const, description: "Só nos horizontes rolantes: série suavizada (true) ou não suavizada (false)" },
-        limite: { type: "number" as const, description: "Máximo de coletas a devolver (1-500, padrão 50)", default: 50, minimum: 1, maximum: 500 }
+        limite: { type: "number" as const, description: "Coletas por página (1-500, padrão 50). Acima de 200 a página sai com 200, o que cabe numa resposta: o resto vem com `pagina`.", default: 50, minimum: 1, maximum: 500 },
+        pagina: PAGINA_INPUT
       },
       required: ["indicador", "horizonte"]
     },
@@ -774,17 +797,18 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
           },
           required: ["dataInicial", "dataFinal", "janelaPadrao"]
         },
-        totalRegistros: { type: "number" as const, description: "Coletas encontradas (contagem client-side)" },
+        totalRegistros: { type: "number" as const, description: "Coletas da seleção inteira, em todas as páginas (contagem client-side)" },
+        ...PAGINA_OUTPUT,
         expectativas: {
           type: "array" as const,
-          description: "Expectativas por data de coleta, da mais recente para a mais antiga, até `limite`",
+          description: "Expectativas por data de coleta, da mais recente para a mais antiga: a página pedida, com até `limite` itens",
           items: EXPECTATIVA_ITEM_SCHEMA
         },
         urlConsulta: { type: "string" as const, description: "URL OData consultada, reproduzível no navegador" },
         consultadoEm: { type: "string" as const, description: "Timestamp ISO 8601 da consulta" },
         observacao: {
           type: "string" as const,
-          description: "Presente quando `expectativas` foi cortado por `limite` ou quando a janela voltou vazia, com o que fazer"
+          description: "Presente quando há mais páginas, quando a página pedida passa do fim ou quando a janela voltou vazia, com o que fazer"
         }
       },
       required: ["indicador", "horizonte", "base", "filtro", "totalRegistros", "expectativas", "urlConsulta", "consultadoEm"]
@@ -800,8 +824,11 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
       "juros. Quando NÃO usar: para expectativa de Selic média de um ano civil use bcb_focus_expectativas com " +
       "horizonte anual; para a Selic REALIZADA use bcb_serie_valores (códigos 432, 1178, 4390). " +
       "É separada de bcb_focus_expectativas porque o eixo temporal é a reunião do Copom, não o calendário. " +
-      "Retorna: `base` (consenso|top5), `filtro`, `totalRegistros`, `expectativas` (com `referencia` = reunião), " +
-      "`urlConsulta`, `consultadoEm` e `observacaoEixo`. Sem datas, a janela padrão é de 30 dias. " +
+      "Retorna: `base` (consenso|top5), `filtro`, `totalRegistros`, `pagina`, `totalPaginas`, `temMais`, " +
+      "`expectativas` (com `referencia` = reunião), `urlConsulta`, `consultadoEm` e `observacaoEixo`. Sem " +
+      "datas, a janela padrão é de 30 dias. " + "Página: `totalRegistros` é a seleção inteira; a lista vem em páginas (`limite`, `pagina`), com `pagina`, `totalPaginas` e `temMais` — quando `temMais` vier true, peça a página seguinte. " +
+      "Janela com mais de 5.000 coletas na fonte (que não pagina) é recusada: um ano inteiro de Selic tem " +
+      "~8.000; peça um trimestre ou filtre pela reunião. " +
       NOTA_FOCUS,
     annotations: leituraRemota("Expectativas de Selic (Focus)"),
     inputSchema: {
@@ -811,7 +838,8 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
         dataInicial: { type: "string" as const, description: "Início da janela de COLETA (yyyy-MM-dd ou dd/MM/yyyy). Padrão: 30 dias antes do fim." },
         dataFinal: { type: "string" as const, description: "Fim da janela de COLETA (yyyy-MM-dd ou dd/MM/yyyy). Padrão: hoje." },
         top5: { type: "boolean" as const, description: "Expectativas do Top 5 em vez do consenso", default: false },
-        limite: { type: "number" as const, description: "Máximo de coletas a devolver (1-500, padrão 50)", default: 50, minimum: 1, maximum: 500 }
+        limite: { type: "number" as const, description: "Coletas por página (1-500, padrão 50). Acima de 200 a página sai com 200, o que cabe numa resposta: o resto vem com `pagina`.", default: 50, minimum: 1, maximum: 500 },
+        pagina: PAGINA_INPUT
       }
     },
     outputSchema: {
@@ -829,10 +857,11 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
           },
           required: ["dataInicial", "dataFinal", "janelaPadrao"]
         },
-        totalRegistros: { type: "number" as const, description: "Coletas encontradas na janela (contagem client-side), antes do corte por `limite`" },
+        totalRegistros: { type: "number" as const, description: "Coletas da seleção inteira, em todas as páginas (contagem client-side)" },
+        ...PAGINA_OUTPUT,
         expectativas: {
           type: "array" as const,
-          description: "Expectativas por data de coleta, da mais recente para a mais antiga, até `limite`; `referencia` é a reunião",
+          description: "Expectativas por data de coleta, da mais recente para a mais antiga: a página pedida, com até `limite` itens; `referencia` é a reunião",
           items: EXPECTATIVA_ITEM_SCHEMA
         },
         urlConsulta: { type: "string" as const, description: "URL OData consultada, reproduzível no navegador" },
@@ -840,7 +869,7 @@ export const FOCUS_TOOL_DEFINITIONS: ToolDefinition[] = [
         observacaoEixo: { type: "string" as const, description: "Lembrete de que o eixo é a reunião do Copom, não o calendário" },
         observacao: {
           type: "string" as const,
-          description: "Presente quando `expectativas` foi cortado por `limite` ou quando a janela voltou vazia, com o que fazer"
+          description: "Presente quando há mais páginas, quando a página pedida passa do fim ou quando a janela voltou vazia, com o que fazer"
         }
       },
       required: ["base", "filtro", "totalRegistros", "expectativas", "urlConsulta", "consultadoEm"]

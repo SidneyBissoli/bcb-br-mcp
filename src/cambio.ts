@@ -36,6 +36,12 @@ import {
   erroDeExcecao,
   erroResult,
   leituraRemota,
+  observacaoDaPagina,
+  PAGINA_INPUT,
+  PAGINA_OUTPUT,
+  paginar,
+  tamanhoDaPagina,
+  avisoDePaginaReduzida,
   type ToolDefinition,
   type ToolResult
 } from "./shared.js";
@@ -145,12 +151,16 @@ export function montarUrlCotacao(args: {
   return { url, recurso: recurso.split("(")[0], dolar, dataInicial: inicio, dataFinal: fim, janelaPadrao };
 }
 
+/** Boletins que cabem numa resposta (~225 caracteres cada na paridade: 300 ≈ 68 mil). Sonda de 04/12/2026. */
+const PAGINA_PTAX = 300;
+
 export interface ArgsCotacao {
   moeda?: string;
   data?: string;
   dataInicial?: string;
   dataFinal?: string;
   limite?: number;
+  pagina?: number;
 }
 
 export async function handleCambioCotacao(
@@ -165,11 +175,28 @@ export async function handleCambioCotacao(
 
   try {
     const linhas = await consultarOData(montada.url, timeoutMs, maxRetries);
-    const limite = args.limite ?? 100;
     const todas = linhas
       .map(l => normalizarCotacao(l, montada.dolar))
       .sort((a, b) => (b.dataHora ?? "").localeCompare(a.dataHora ?? ""));
-    const cotacoes = todas.slice(0, limite);
+
+    // Vazio numa moeda que não é o dólar: antes de culpar o calendário, conferir se o símbolo existe. Até
+    // a 1.19.1, `moeda: "XYZ"` voltava "nenhuma cotação — fim de semana, feriado…" (sonda de 04/12/2026).
+    // Só no vazio: a lista de moedas custa uma ida, e quem achou cotação já provou o símbolo.
+    if (todas.length === 0 && !montada.dolar) {
+      const simbolo = (args.moeda ?? "").toUpperCase();
+      const simbolos = await simbolosPublicados(timeoutMs, maxRetries);
+      if (simbolos !== null && !simbolos.includes(simbolo)) {
+        return erroResult(
+          `A PTAX não publica a moeda de símbolo "${simbolo}". Use bcb_cambio_moedas para achar o ` +
+            "símbolo (ex.: EUR, GBP, JPY, ARS); o dólar americano é USD.",
+          "nao_encontrado"
+        );
+      }
+    }
+
+    const { tamanho, reduzido } = tamanhoDaPagina(args.limite, 100, PAGINA_PTAX);
+    const pag = paginar(todas, tamanho, args.pagina);
+    const cotacoes = pag.itens;
 
     const payload: Record<string, unknown> = {
       moeda: (args.moeda ?? "USD").toUpperCase(),
@@ -179,6 +206,9 @@ export async function handleCambioCotacao(
         janelaPadrao: montada.janelaPadrao
       },
       totalRegistros: todas.length,
+      pagina: pag.pagina,
+      totalPaginas: pag.totalPaginas,
+      temMais: pag.temMais,
       cotacoes,
       disclaimer: DISCLAIMER_PTAX,
       urlConsulta: montada.url,
@@ -187,9 +217,9 @@ export async function handleCambioCotacao(
 
     if (!montada.dolar) payload.qualificacaoParidade = QUALIFICACAO_PARIDADE;
 
-    if (cotacoes.length < todas.length) {
-      payload.observacao = `Exibindo ${cotacoes.length} de ${todas.length} boletins; aumente 'limite' ou estreite o período.`;
-    }
+    const observacaoPagina = observacaoDaPagina(pag, todas.length, "boletins");
+    const reducao = reduzido ? avisoDePaginaReduzida(args.limite as number, PAGINA_PTAX, "boletins") : "";
+    if (observacaoPagina || reducao) payload.observacao = `${reducao}${observacaoPagina ?? ""}`.trim();
     if (todas.length === 0) {
       payload.observacao =
         "Nenhuma cotação no período. A PTAX só existe em dia útil com fechamento de câmbio — fim de semana, " +
@@ -218,6 +248,16 @@ export async function handleCambioCotacao(
     );
   } catch (error) {
     return erroDeExcecao(`Erro ao consultar cotação de câmbio`, error);
+  }
+}
+
+/** Os símbolos que a PTAX publica, ou `null` se a lista não veio (aí não se afirma nada sobre o símbolo). */
+async function simbolosPublicados(timeoutMs?: number, maxRetries?: number): Promise<string[] | null> {
+  try {
+    const linhas = await consultarOData(montarUrlOData(PTAX_ODATA, { recurso: "Moedas" }), timeoutMs, maxRetries);
+    return linhas.map(l => textoOuNulo(l.simbolo)).filter((v): v is string => v !== null);
+  } catch {
+    return null;
   }
 }
 
@@ -290,7 +330,8 @@ export const CAMBIO_TOOL_DEFINITIONS: ToolDefinition[] = [
       "(códigos 1 = livre venda, 3698 = PTAX venda, 3697 = PTAX compra, 3695 = PTAX média) — esta tool é a " +
       "fonte primária do boletim, com compra e venda no mesmo registro; para descobrir o símbolo da moeda use " +
       "bcb_cambio_moedas. " +
-      "Retorna: `moeda`, `periodo` (dataInicial, dataFinal, janelaPadrao), `totalRegistros`, `cotacoes`, " +
+      "Retorna: `moeda`, `periodo` (dataInicial, dataFinal, janelaPadrao), `totalRegistros` (o intervalo " +
+      "inteiro), `pagina`, `totalPaginas`, `temMais`, `cotacoes` (a página pedida, até 300 boletins), " +
       "`disclaimer`, `qualificacaoParidade` (só para moedas não-dólar), `urlConsulta`, `consultadoEm` e, quando " +
       "aplicável, `observacao`. Sem datas, cobre os últimos 7 dias (para atravessar fim de semana e feriado). " +
       NOTA_PTAX +
@@ -304,7 +345,8 @@ export const CAMBIO_TOOL_DEFINITIONS: ToolDefinition[] = [
         data: { type: "string" as const, description: "Dia específico (yyyy-MM-dd ou dd/MM/yyyy). Não combine com dataInicial/dataFinal." },
         dataInicial: { type: "string" as const, description: "Início do intervalo (yyyy-MM-dd ou dd/MM/yyyy). Padrão: 7 dias antes do fim." },
         dataFinal: { type: "string" as const, description: "Fim do intervalo (yyyy-MM-dd ou dd/MM/yyyy). Padrão: hoje." },
-        limite: { type: "number" as const, description: "Máximo de boletins a devolver (1-1000, padrão 100)", default: 100, minimum: 1, maximum: 1000 }
+        limite: { type: "number" as const, description: "Boletins por página (1-1000, padrão 100). Acima de 300 a página sai com 300, o que cabe numa resposta: o resto vem com `pagina`.", default: 100, minimum: 1, maximum: 1000 },
+        pagina: PAGINA_INPUT
       }
     },
     outputSchema: {
@@ -321,10 +363,11 @@ export const CAMBIO_TOOL_DEFINITIONS: ToolDefinition[] = [
           },
           required: ["dataInicial", "dataFinal", "janelaPadrao"]
         },
-        totalRegistros: { type: "number" as const, description: "Boletins encontrados no intervalo, antes do corte por `limite`" },
+        totalRegistros: { type: "number" as const, description: "Boletins do intervalo inteiro, em todas as páginas" },
+        ...PAGINA_OUTPUT,
         cotacoes: {
           type: "array" as const,
-          description: "Boletins de cotação, do mais recente para o mais antigo, até `limite`",
+          description: "Boletins de cotação, do mais recente para o mais antigo: a página pedida, com até `limite` itens",
           items: {
             type: "object" as const,
             properties: {
@@ -344,7 +387,7 @@ export const CAMBIO_TOOL_DEFINITIONS: ToolDefinition[] = [
         consultadoEm: { type: "string" as const, description: "Timestamp ISO 8601 da consulta" },
         observacao: {
           type: "string" as const,
-          description: "Presente quando `cotacoes` foi cortado por `limite` ou quando o intervalo voltou vazio, com o que fazer"
+          description: "Presente quando há mais páginas, quando a página pedida passa do fim ou quando o intervalo voltou vazio, com o que fazer"
         }
       },
       required: ["moeda", "periodo", "totalRegistros", "cotacoes", "disclaimer", "urlConsulta", "consultadoEm"]

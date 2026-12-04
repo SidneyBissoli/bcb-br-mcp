@@ -1,0 +1,155 @@
+{
+  "caso": "focus-ipca-2025",
+  "tool": "bcb_focus_expectativas",
+  "args": {
+    "indicador": "IPCA",
+    "horizonte": "anual",
+    "referencia": "2025",
+    "dataInicial": "2024-12-02",
+    "dataFinal": "2024-12-06"
+  },
+  "gravadoEm": "2026-12-04T17:27:14.400Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$format=json&$filter=Indicador%20eq%20'IPCA'%20and%20Data%20ge%20'2024-12-02'%20and%20Data%20le%20'2024-12-06'%20and%20DataReferencia%20eq%20'2025'&$top=5001",
+      "status": 200,
+      "contentType": "application/json;charset=UTF-8;odata.metadata=minimal",
+      "json": {
+        "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata$metadata#ExpectativasMercadoAnuais",
+        "value": [
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-02",
+            "DataReferencia": "2025",
+            "Media": 4.5453,
+            "Mediana": 4.44,
+            "DesvioPadrao": 0.5604,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 147,
+            "baseCalculo": 0
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-02",
+            "DataReferencia": "2025",
+            "Media": 4.5459,
+            "Mediana": 4.41,
+            "DesvioPadrao": 0.585,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 75,
+            "baseCalculo": 1
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-03",
+            "DataReferencia": "2025",
+            "Media": 4.5526,
+            "Mediana": 4.4883,
+            "DesvioPadrao": 0.5557,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 148,
+            "baseCalculo": 0
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-03",
+            "DataReferencia": "2025",
+            "Media": 4.584,
+            "Mediana": 4.5,
+            "DesvioPadrao": 0.5759,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 72,
+            "baseCalculo": 1
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-04",
+            "DataReferencia": "2025",
+            "Media": 4.5545,
+            "Mediana": 4.4883,
+            "DesvioPadrao": 0.5485,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 148,
+            "baseCalculo": 0
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-04",
+            "DataReferencia": "2025",
+            "Media": 4.5905,
+            "Mediana": 4.5,
+            "DesvioPadrao": 0.5913,
+            "Minimo": 3.4749,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 67,
+            "baseCalculo": 1
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-05",
+            "DataReferencia": "2025",
+            "Media": 4.5751,
+            "Mediana": 4.507,
+            "DesvioPadrao": 0.5557,
+            "Minimo": 3.3794,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 148,
+            "baseCalculo": 0
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-05",
+            "DataReferencia": "2025",
+            "Media": 4.6535,
+            "Mediana": 4.6006,
+            "DesvioPadrao": 0.6063,
+            "Minimo": 3.4749,
+            "Maximo": 5.9708,
+            "numeroRespondentes": 66,
+            "baseCalculo": 1
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-06",
+            "DataReferencia": "2025",
+            "Media": 4.6638,
+            "Mediana": 4.5918,
+            "DesvioPadrao": 0.5723,
+            "Minimo": 3.4959,
+            "Maximo": 6.5,
+            "numeroRespondentes": 150,
+            "baseCalculo": 0
+          },
+          {
+            "Indicador": "IPCA",
+            "IndicadorDetalhe": null,
+            "Data": "2024-12-06",
+            "DataReferencia": "2025",
+            "Media": 4.7765,
+            "Mediana": 4.73,
+            "DesvioPadrao": 0.5776,
+            "Minimo": 3.4959,
+            "Maximo": 6.5,
+            "numeroRespondentes": 109,
+            "baseCalculo": 1
+          }
+        ]
+      }
+    }
+  ]
+}

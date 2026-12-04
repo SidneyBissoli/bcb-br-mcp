@@ -1,0 +1,27 @@
+{
+  "caso": "cambio-usd-2024-12-02",
+  "tool": "bcb_cambio_cotacao",
+  "args": {
+    "moeda": "USD",
+    "data": "2024-12-02"
+  },
+  "gravadoEm": "2026-12-04T17:27:15.427Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarDia(dataCotacao=@dataCotacao)?@dataCotacao='12-02-2024'&$format=json",
+      "status": 200,
+      "contentType": "application/json;charset=UTF-8;odata.metadata=minimal",
+      "json": {
+        "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata$metadata#_CotacaoDolarDia",
+        "value": [
+          {
+            "cotacaoCompra": 6.0628,
+            "cotacaoVenda": 6.0634,
+            "dataHoraCotacao": "2024-12-02 13:08:27.675"
+          }
+        ]
+      }
+    }
+  ]
+}

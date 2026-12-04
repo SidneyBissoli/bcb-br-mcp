@@ -1,0 +1,68 @@
+{
+  "caso": "indicadores-atuais",
+  "tool": "bcb_indicadores_atuais",
+  "args": {},
+  "gravadoEm": "2026-12-04T17:27:12.330Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "09/12/2026",
+          "valor": "13.75"
+        }
+      ]
+    },
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "01/10/2026",
+          "valor": "0.14"
+        }
+      ]
+    },
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados/ultimos/1?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "04/12/2026",
+          "valor": "5.6934"
+        }
+      ]
+    },
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.24364/dados/ultimos/1?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "01/09/2026",
+          "valor": "109.77734"
+        }
+      ]
+    },
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.13522/dados/ultimos/1?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "01/10/2026",
+          "valor": "4.63"
+        }
+      ]
+    }
+  ]
+}

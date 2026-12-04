@@ -67,3 +67,22 @@ jobs:
           # = 600 s; rodada saudável leva 150–165 s.
           AO_VIVO_ORCAMENTO_S: '600'
         run: npx vitest run src/sgs-contract.integration.test.ts
+
+      # Camada 2 das quatro (desde a 1.20.0): toda tool, pelo servidor real, contra as APIs do BCB, com
+      # o check de conteúdo do caso (src/test-support/tool-cases.ts). Vermelho aqui e verde na reprodução
+      # do `npm test` = a FONTE mudou. Rodada medida em 04/12/2026: ~9 s.
+      - name: Tool cases against live BCB APIs
+        if: ${{ !cancelled() }}
+        env:
+          INTEGRATION_TESTS: '1'
+          AO_VIVO_ORCAMENTO_S: '180'
+        run: npx vitest run src/tools-live.integration.test.ts
+
+      # Portões de tamanho e de teto: o pior caso de cada tool, e o mesmo com o `limite` máximo anunciado,
+      # cabem no que o cliente recebe. Sem gravação, porque quem cresce é a fonte. Medido: ~25 s.
+      - name: Response size gates against live BCB APIs
+        if: ${{ !cancelled() }}
+        env:
+          INTEGRATION_TESTS: '1'
+          AO_VIVO_ORCAMENTO_S: '240'
+        run: npx vitest run src/tamanho.integration.test.ts

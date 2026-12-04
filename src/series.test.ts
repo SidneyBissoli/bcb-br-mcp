@@ -14,6 +14,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   FATIA_ANOS,
   alinharSeries,
+  avisoDeDatasFuturas,
   buscarSerieSgs,
   buscarUltimosSgs,
   chaveMes,
@@ -641,5 +642,25 @@ describe("construirDeflator / deflacionar", () => {
   it("chaveMes extrai o mês da data e recusa o que não casa", () => {
     expect(chaveMes("29/02/2024")).toBe("2024-02");
     expect(chaveMes("2024-02-29")).toBeNull();
+  });
+});
+
+describe("avisoDeDatasFuturas (1.20.0)", () => {
+  // 04/12/2026 às 14h em Brasília = 17h UTC; às 22h em Brasília já é dia 5 em UTC.
+  const agora = new Date("2026-12-04T17:00:00Z");
+
+  it("avisa a meta Selic lançada até a próxima reunião do Copom", () => {
+    const aviso = avisoDeDatasFuturas([{ data: "04/12/2026" }, { data: "08/12/2026" }, { data: "09/12/2026" }], agora);
+    expect(aviso).toMatch(/^2 observação\(ões\) têm data posterior a hoje \(04\/12\/2026\), até 09\/12\/2026/);
+    expect(aviso).toMatch(/próxima reunião/);
+  });
+
+  it("hoje e o passado não avisam", () => {
+    expect(avisoDeDatasFuturas([{ data: "01/10/2026" }, { data: "04/12/2026" }], agora)).toBeUndefined();
+  });
+
+  it("o dia é o de Brasília, não o de UTC", () => {
+    const noiteEmBrasilia = new Date("2026-12-05T01:00:00Z");
+    expect(avisoDeDatasFuturas([{ data: "05/12/2026" }], noiteEmBrasilia)).toMatch(/hoje \(04\/12\/2026\)/);
   });
 });

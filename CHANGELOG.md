@@ -7,13 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-04
+
+Testes em quatro camadas, no molde do portfólio, e os defeitos que a sonda deles achou. Para quem instala pelo
+npm mudam as listas longas (agora em páginas), a recusa da janela do Focus que não cabe, o aviso de data
+futura e a moeda inexistente; a superfície ganhou parâmetros e campos, sem tirar nenhum (minor).
+
 ### Fixed
 
+- **O Focus deixava de omitir coletas em silêncio.** A consulta pedia `$top=5000`, e a janela com mais linhas
+  voltava cortada com `totalRegistros: 5000`: medido em 04/12/2026, o Focus da Selic de 2024 tem 8.096
+  coletas, e a tool omitia de janeiro a maio sem aviso (a fonte não ordena, então nem "as mais recentes" era
+  garantido). Agora pede uma linha a mais e, se ela vem, recusa a janela dizendo o que fazer (estreitar as
+  datas; um trimestre costuma caber). Vale para `bcb_focus_expectativas`, `bcb_focus_selic` e, como falha
+  parcial, `bcb_focus_referencias`.
+- **A meta Selic lançada à frente deixa de parecer observação.** O SGS publica a 432 dia a dia até a próxima
+  reunião do Copom, com datas que ainda não chegaram; `bcb_serie_ultimos`, `bcb_serie_valores`,
+  `bcb_serie_metadados`, `bcb_indicadores_atuais` e o `fetch` serviam esses pontos como "o último valor".
+  Agora vêm com `aviso` dizendo quantas datas passam de hoje (no fuso de Brasília) e o que elas são: a meta
+  vigente até a reunião.
+- **Moeda inexistente na PTAX deixa de ser "fim de semana ou feriado".** `moeda: "XYZ"` voltava vazio com a
+  explicação do calendário. Agora a tool confere o símbolo contra a lista de moedas da própria PTAX e
+  responde que ele não é publicado, apontando `bcb_cambio_moedas`. O dólar não paga a consulta extra.
+- **A proveniência de `bcb_serie_ultimos` e `bcb_serie_metadados` cita o pedido que foi feito.** O
+  `source_url` apontava a série inteira (`/dados?formato=json`), que essas tools não pedem e que, numa série
+  diária, o SGS recusa com 406; o dado vinha de `/dados/ultimos/N` (ou de uma janela fechada, acima de 20).
+  Agora cita a URL cujos bytes viraram a resposta. O `fetch` herda o conserto.
 - **O 403 do firewall do BCB passa a dizer o que é e o que fazer.** Desde ~29/11/2026 o Banco Central recusa
   pedidos que saem da rede da Cloudflare, onde roda o servidor hospedado (medido em 02/12/2026: 403 em 8 de 8
   pedidos saídos de um Worker; 200 de outras redes, com qualquer User-Agent). A ferramenta respondia só "Erro
   na API do BCB: 403". Agora a mensagem traz o código de erro do BCB, diz que não é a série nem o período e, no
   servidor hospedado, aponta a versão local (`npx -y bcb-br-mcp`), que consulta direto do computador do usuário.
+
+### Added
+
+- **Páginas nas listas longas**, com `pagina` na entrada e `pagina`, `totalPaginas` e `temMais` na saída; o
+  total (`totalRegistros`, `totalEncontradas`) passa a ser sempre da seleção inteira. Medido na sonda: dez
+  anos do dólar diário davam 159 mil caracteres numa resposta, o euro de um ano ~225 mil, o deflacionamento
+  de dez anos 304 mil — acima dos ~80 mil que o cliente recebe, ou seja, o fim da lista simplesmente não
+  chegava. Tamanho de página: `bcb_serie_valores` até 1.000 observações; `bcb_deflacionar` até 500 (a
+  variação real continua a do período inteiro); `bcb_buscar_serie` até 100 séries; `bcb_focus_expectativas`
+  e `bcb_focus_selic` até 200 coletas; `bcb_cambio_cotacao` até 300 boletins. O máximo anunciado do
+  `limite` não mudou (apertá-lo quebraria quem já o usa): acima do que cabe, a página sai com o teto e a
+  resposta diz isso em `observacao`.
+- **Testes em quatro camadas** (`src/test-support/tool-cases.ts`, uma tabela de 21 casos com conteúdo
+  conferido, das 17 tools): guarda de cobertura derivada do `tools/list` (`src/tool-coverage.test.ts`),
+  reprodução contra a resposta gravada do BCB dentro do `npm test` (`src/tool-replay.test.ts`, gravações em
+  `src/__fixtures__/tools/` por `npm run fixtures:record`, ~240 KB), os mesmos casos ao vivo e os portões de
+  tamanho no `integration.yml` semanal, e a avaliação de respostas (`npm run eval:answers`, uma pergunta por
+  tool, na assinatura do Claude). A reprodução congela o relógio no instante da gravação, porque
+  `bcb_focus_referencias` pede "os últimos 15 dias" e o aviso de data futura depende de hoje. O laço é o do
+  `@sbissoli/mcp-tool-tests` 0.5.0 (mcp-br-commons).
 
 ### Changed
 
@@ -24,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cloudflare, perdendo a linha de telemetria. `worker/src/envelope.ts` vira adaptador (a regra de
   classe daqui ligada ao pacote, mesmos nomes); os testes do envelope passam sem alteração. Só o
   Worker muda.
+- `@sbissoli/mcp-evals` 0.2.2 → 0.4.0 e `@sbissoli/mcp-tool-tests` 0.5.0 (dev).
 
 ## [1.19.1] - 2026-11-16
 

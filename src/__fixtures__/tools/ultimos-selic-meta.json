@@ -1,0 +1,39 @@
+{
+  "caso": "ultimos-selic-meta",
+  "tool": "bcb_serie_ultimos",
+  "args": {
+    "codigo": 432,
+    "quantidade": 5
+  },
+  "gravadoEm": "2026-12-04T17:27:08.146Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/5?formato=json",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "05/12/2026",
+          "valor": "13.75"
+        },
+        {
+          "data": "06/12/2026",
+          "valor": "13.75"
+        },
+        {
+          "data": "07/12/2026",
+          "valor": "13.75"
+        },
+        {
+          "data": "08/12/2026",
+          "valor": "13.75"
+        },
+        {
+          "data": "09/12/2026",
+          "valor": "13.75"
+        }
+      ]
+    }
+  ]
+}

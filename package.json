@@ -1,6 +1,6 @@
 {
   "name": "bcb-br-mcp",
-  "version": "1.19.1",
+  "version": "1.20.0",
   "mcpName": "io.github.SidneyBissoli/bcb-br-mcp",
   "description": "MCP server for the Brazilian Central Bank (Banco Central do Brasil, BCB): SGS time series (Selic, IPCA, exchange rates, GDP and a curated catalogue of indicators), Focus market expectations, PTAX exchange rates and the Olinda open-data platform, with a provenance block on every response.",
   "type": "module",
@@ -21,7 +21,9 @@
     "smoke": "node scripts/smoke-mcp.mjs",
     "manifest:lhm": "node scripts/gen-lhm-manifest.mjs",
     "eval:session:dry": "tsx ../mcp-br-commons/packages/mcp-evals/dist/session/cli.js --server dist/index.js --tasks src/evals/session/tasks.ts --dry",
-    "eval:session": "tsx ../mcp-br-commons/packages/mcp-evals/dist/session/cli.js --server dist/index.js --tasks src/evals/session/tasks.ts"
+    "eval:session": "tsx ../mcp-br-commons/packages/mcp-evals/dist/session/cli.js --server dist/index.js --tasks src/evals/session/tasks.ts",
+    "fixtures:record": "tsx scripts/record-tool-fixtures.ts",
+    "eval:answers": "tsx src/evals/run-answers.ts"
   },
   "keywords": [
     "mcp",
@@ -78,9 +80,10 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
-    "@sbissoli/mcp-evals": "^0.2.2",
+    "@sbissoli/mcp-evals": "^0.4.0",
     "@sbissoli/mcp-live-source": "^0.5.0",
     "@sbissoli/mcp-surface": "^0.6.0",
+    "@sbissoli/mcp-tool-tests": "^0.5.0",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
