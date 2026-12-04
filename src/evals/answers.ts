@@ -82,7 +82,8 @@ export const ANSWER_QUESTIONS: AnswerQuestion[] = [
     tool: "bcb_correlacao",
     question:
       "Qual é o coeficiente de correlação de Pearson entre o IPCA mensal (433) e o INPC mensal (188), de janeiro de 2020 a dezembro de 2024?",
-    mustMatch: [/0[.,]98/]
+    // O valor exato (0,9798) ou arredondado a duas casas (0,98) — não "0,97", que é truncamento.
+    mustMatch: [/0[.,]9798|0[.,]98(?!\d)/]
   },
   {
     id: "a-deflacionar",
