@@ -1385,6 +1385,25 @@ as well, and the search finally reaches beyond the curated catalog.
 - Microdata by institution is **not** exposed and will not be: the source
   deactivated that resource over confidentiality of the microdata authorship.
 
+## [1.4.0] - not published to npm
+
+Moved here from the README's old changelog section.
+
+### Added
+- **Three APIs under one contract, 8 tools → 13.** Focus market-expectations
+  survey (`bcb_focus_expectativas`, `bcb_focus_selic`, `bcb_focus_referencias`)
+  and PTAX exchange rates (`bcb_cambio_cotacao`, `bcb_cambio_moedas`), consolidated
+  by parameter rather than mirroring the source's ~18 OData resources.
+- **Real search.** `bcb_buscar_serie` now queries the Open Data Portal index
+  (3,500+ series, 24-hour cache, metadata only) on top of the curated catalog, and
+  states the index's coverage instead of claiming a series does not exist.
+- Every Focus and PTAX field name verified against the live API, including the
+  Top 5 Selic resource, which publishes its fields in a different case from the
+  other twelve.
+- ODbL obligations shipped with the exchange-rate tools: the BCB disclaimer is
+  passed through verbatim, and non-USD parities are qualified as third-party
+  (Refinitiv) data redistributed by the BCB.
+
 ## [1.3.5] - 2026-06-21
 
 Fixes the MCP Registry publish that failed in 1.3.4.
@@ -1454,3 +1473,33 @@ Supply-chain hardening release (no functional changes).
   release workflow (OIDC / SLSA). Earlier releases were published manually and
   carried no attestation; cutting releases through CI adds provenance, which
   Socket.dev and npm surface as a supply-chain trust signal.
+
+## [1.2.0] - 2026-03-18
+
+Moved here from the README's old changelog section.
+
+### Added
+- HTTP endpoint via Cloudflare Workers (`https://bcb.sidneybissoli.workers.dev`).
+- Published on Smithery.ai.
+
+### Changed
+- Tool logic extracted to `src/tools.ts` (shared between stdio and HTTP).
+
+## [1.1.0] - 2026-01-16
+
+Moved here from the README's old changelog section.
+
+### Added
+- New tool `bcb_variacao` for percentage variation calculation.
+- New tool `bcb_comparar` for comparing multiple series.
+- 30-second timeout on requests.
+- Auto-retry with exponential backoff (3 attempts).
+- Normalized search (accent-insensitive).
+- Additional statistics (max, min, average, range).
+
+## [1.0.0] - 2026-01-16
+
+Moved here from the README's old changelog section.
+
+### Added
+- Initial release: 6 basic tools and a catalog of 135 verified series.

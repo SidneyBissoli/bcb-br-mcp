@@ -1,4 +1,4 @@
-# Banco Central do Brasil (BCB) — SGS Time Series MCP Server
+# Servidor MCP do Banco Central do Brasil (BCB) — SGS, Focus e PTAX
 
 [![npm version](https://img.shields.io/npm/v/bcb-br-mcp.svg)](https://www.npmjs.com/package/bcb-br-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/bcb-br-mcp.svg)](https://www.npmjs.com/package/bcb-br-mcp)
@@ -11,11 +11,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![mcpindex](https://mcpindex.ai/api/v1/badge/io-github-sidneybissoli-bcb-br-mcp)](https://mcpindex.ai/server/io-github-sidneybissoli-bcb-br-mcp)
 
-[Read in English](README.md)
+🇺🇸 [Read in English](https://github.com/SidneyBissoli/bcb-br-mcp/blob/main/README.md)
 
 Servidor MCP (Model Context Protocol) do **Banco Central do Brasil** (**BCB**): séries temporais do **SGS** (SGS/BCB), a pesquisa de expectativas de mercado **Focus** (servida pela API OData **Olinda**) e as cotações de câmbio **PTAX**.
 
 Permite consultar indicadores econômicos e financeiros como **Selic**, **IPCA**, **câmbio**, **PIB**, entre outros, diretamente em assistentes de IA como Claude.
+
+> **Projeto independente.** Cliente comunitário das APIs públicas do BCB, sem vínculo com o Banco
+> Central do Brasil nem endosso dele. Os dados são do BCB, sob ODbL; veja
+> [Fonte dos dados e licença](#fonte-dos-dados-e-licença).
 
 > Se você achou este projeto útil, considere dar uma [estrela no GitHub](https://github.com/SidneyBissoli/bcb-br-mcp). Isso ajuda outras pessoas a descobrirem o projeto!
 
@@ -206,7 +210,7 @@ Compare IPCA, IGP-M e INPC em 2024
 
 ## Catálogo de Séries (135)
 
-O catálogo curado tem **135 séries, cada uma verificada contra a origem** em 13/08/2026 (4 séries FGV descontinuadas saíram em 23/08/2026).
+O catálogo curado tem **135 séries, cada uma verificada contra a origem**.
 
 O campo `fonteNome` de cada entrada diz de onde vem o nome dela:
 
@@ -423,9 +427,9 @@ O SGS possui mais de 18.000 séries temporais. Para encontrar o código de outra
 
 ## Pergunte com as suas palavras, não com as do BCB
 
-`bcb_buscar_serie` casa as suas palavras, todas (AND), contra o catálogo curado (135 séries: nome e categoria) e os slugs dos datasets do Portal de Dados Abertos do BCB (3.579 séries identificadas por código). O acento já era ignorado; a palavra, não. Medido nas duas camadas em 16/09/2026 e consertado na 1.12.0: a palavra de todo dia é expandida para a do BCB, e a resposta diz isso em `notasVocabulario`; zero resultado vem com a saída.
+`bcb_buscar_serie` casa as suas palavras, todas (AND), contra o catálogo curado (135 séries: nome e categoria) e os slugs dos datasets do Portal de Dados Abertos do BCB (3.579 séries identificadas por código). O acento é ignorado, e a palavra de todo dia é expandida para a do BCB, e a resposta diz isso em `notasVocabulario`; zero resultado vem com a saída.
 
-| você pergunta | achava (curado / portal) | o BCB escreve | acha |
+| você pergunta | casamento literal (curado / portal) | o BCB escreve | acha |
 | --- | ---: | --- | ---: |
 | `déficit`, `superávit` | 0 / 0 | resultado primário, resultado nominal | 1 / 26, 0 / 22 |
 | `calote` | 0 / 0 | inadimplência | 6 / 484 |
@@ -490,7 +494,7 @@ existe.
 
 Dados obtidos do Banco Central do Brasil (SGS / Olinda-Expectativas / PTAX), publicados sob a
 **Open Data Commons Open Database License (ODbL) v1.0** — https://opendatacommons.org/licenses/odbl/1-0/.
-Reconferido contra a fonte em 2026-08-13: 4.259 dos 4.260 conjuntos do portal declaram
+4.259 dos 4.260 conjuntos do portal declaram
 `license_id: "odc-odbl"`. Isso **não** é CC0, CC BY nem domínio público — a ODbL traz cláusulas de
 atribuição, de compartilhamento nos mesmos termos (para bases derivadas) e contra DRM. As respostas de
 câmbio repassam verbatim o próprio aviso de responsabilidade do BCB; as paridades entre moedas **não** são
@@ -586,53 +590,7 @@ Este servidor utiliza a API pública do Banco Central do Brasil:
 
 ## Changelog
 
-### v1.4.1
-
-- `bcb_focus_referencias`: o parâmetro passou a ser `escopo`, não `horizonte`, e o
-  vetor da resposta é `escopos`. Os escopos são os cinco horizontes de
-  `bcb_focus_expectativas` **mais `selic`** — e `selic` não é horizonte: o eixo dele
-  é a reunião do Copom. Cada bloco nomeia a `tool` que o consome. O nome anterior
-  dava a entender que `selic` era um horizonte consultável de
-  `bcb_focus_expectativas`, e não é. Nunca foi publicado no npm com o nome antigo.
-
-### v1.4.0
-
-- **Três APIs sob um contrato só, de 8 para 13 ferramentas.** A pesquisa de
-  expectativas de mercado Focus (`bcb_focus_expectativas`, `bcb_focus_selic`,
-  `bcb_focus_referencias`) e o câmbio PTAX (`bcb_cambio_cotacao`,
-  `bcb_cambio_moedas`), consolidados por parâmetro em vez de espelhar os ~18
-  recursos OData da origem.
-- **Busca de verdade.** `bcb_buscar_serie` passou a consultar o índice do Portal de
-  Dados Abertos (3.500+ séries, cache de 24 horas, só metadados) por cima do
-  catálogo curado, e a declarar a cobertura do índice em vez de afirmar que uma
-  série não existe.
-- Cada nome de campo da Focus e da PTAX foi conferido contra a API ao vivo,
-  inclusive o recurso Top 5 da Selic, que publica os campos numa caixa diferente
-  dos outros doze.
-- Obrigações da ODbL entregues junto com as ferramentas de câmbio: o aviso do BCB
-  é repassado verbatim, e as paridades que não envolvem o dólar são qualificadas
-  como dado de terceiro (Refinitiv) redistribuído pelo BCB.
-
-### v1.2.0
-
-- Endpoint HTTP via Cloudflare Workers (`https://bcb.sidneybissoli.workers.dev`)
-- Publicado no Smithery.ai
-- Refatoração: lógica das tools extraída para `src/tools.ts` (compartilhada entre stdio e HTTP)
-
-### v1.1.0
-
-- ✨ Nova ferramenta `bcb_variacao` para cálculo de variação percentual
-- ✨ Nova ferramenta `bcb_comparar` para comparação de múltiplas séries
-- 🔧 Timeout de 30 segundos nas requisições
-- 🔧 Retry automático com backoff exponencial (3 tentativas)
-- 🔧 Busca normalizada (aceita termos sem acentos)
-- 📊 Estatísticas adicionais (máximo, mínimo, média, amplitude)
-
-### v1.0.0
-
-- 🎉 Lançamento inicial
-- 6 ferramentas básicas
-- Catálogo com 135 séries verificadas
+As notas de cada versão estão no [CHANGELOG.md](https://github.com/SidneyBissoli/bcb-br-mcp/blob/main/CHANGELOG.md).
 
 ## Contribuição
 

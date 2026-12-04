@@ -1,4 +1,4 @@
-# Banco Central do Brasil (BCB) — SGS Time Series MCP Server
+# Banco Central do Brasil (BCB) MCP Server — SGS, Focus and PTAX
 
 [![npm version](https://img.shields.io/npm/v/bcb-br-mcp.svg)](https://www.npmjs.com/package/bcb-br-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/bcb-br-mcp.svg)](https://www.npmjs.com/package/bcb-br-mcp)
@@ -12,11 +12,15 @@
 [![AllMCPs Verified](https://allmcps.com/api/badge/sidneybissoli-bcb-br-mcp)](https://allmcps.com/mcp/sidneybissoli-bcb-br-mcp)
 [![mcpindex](https://mcpindex.ai/api/v1/badge/io-github-sidneybissoli-bcb-br-mcp)](https://mcpindex.ai/server/io-github-sidneybissoli-bcb-br-mcp)
 
-[Leia em Português](LEIA-ME.md)
+🇧🇷 [Leia em Português](https://github.com/SidneyBissoli/bcb-br-mcp/blob/main/LEIA-ME.md)
 
 MCP (Model Context Protocol) server for the **Brazilian Central Bank** (Banco Central do Brasil, **BCB**): **SGS** time series (SGS/BCB), the **Focus** market-expectations survey (served over the **Olinda** OData API) and **PTAX** exchange rates.
 
 Query economic and financial indicators such as **Selic** (interest rate), **IPCA** (inflation), **exchange rates**, **GDP**, and more, directly from AI assistants like Claude.
+
+> **Independent project.** A community-built client of the BCB's public APIs, not affiliated with
+> or endorsed by the Banco Central do Brasil. The data are the BCB's, under ODbL; see
+> [Data source and licence](#data-source-and-licence).
 
 > If you find this project useful, please consider giving it a [star on GitHub](https://github.com/SidneyBissoli/bcb-br-mcp). It helps others discover the project!
 
@@ -207,7 +211,7 @@ Compare IPCA, IGP-M, and INPC in 2024
 
 ## Series Catalog (135)
 
-The curated catalog holds **135 series, each verified against the source** on 2026-08-13 (4 discontinued FGV series were removed on 2026-08-23).
+The curated catalog holds **135 series, each verified against the source**.
 
 The `fonteNome` field on every entry says where its name comes from:
 
@@ -424,9 +428,9 @@ The SGS database contains over 18,000 time series. To find codes for other serie
 
 ## Ask in your words, not the BCB's
 
-`bcb_buscar_serie` matches your words, all of them (AND), against the curated catalogue (135 series: name and category) and the dataset slugs of the BCB open-data portal (3,579 series identified by code). Accents were already ignored; the word was not. Measured over both layers on 2026-09-16, fixed since 1.12.0: the everyday word is expanded to the BCB's own, and the response says so in `notasVocabulario`; zero results come with a way out.
+`bcb_buscar_serie` matches your words, all of them (AND), against the curated catalogue (135 series: name and category) and the dataset slugs of the BCB open-data portal (3,579 series identified by code). Accents are ignored, and the everyday word is expanded to the BCB's own, and the response says so in `notasVocabulario`; zero results come with a way out.
 
-| you ask | hits before (curated / portal) | the BCB writes | hits |
+| you ask | literal matches (curated / portal) | the BCB writes | hits |
 | --- | ---: | --- | ---: |
 | `déficit`, `superávit` | 0 / 0 | resultado primário, resultado nominal | 1 / 26, 0 / 22 |
 | `calote` | 0 / 0 | inadimplência | 6 / 484 |
@@ -491,7 +495,7 @@ exist.
 
 Data obtained from the Banco Central do Brasil (SGS / Olinda-Expectativas / PTAX), published under the
 **Open Data Commons Open Database License (ODbL) v1.0** — https://opendatacommons.org/licenses/odbl/1-0/.
-Re-verified against the source on 2026-08-13: 4,259 of the portal's 4,260 datasets declare
+4,259 of the portal's 4,260 datasets declare
 `license_id: "odc-odbl"`. This is **not** CC0, CC BY, or public domain — ODbL carries attribution,
 share-alike (on derived databases) and anti-DRM clauses. Exchange-rate answers pass through the BCB's own
 liability disclaimer verbatim; cross-currency parities are **not** compiled by the BCB — they come from an
@@ -585,52 +589,7 @@ This server uses the Brazilian Central Bank's public API:
 
 ## Changelog
 
-### v1.4.1
-
-- `bcb_focus_referencias`: the parameter is now `escopo`, not `horizonte`, and the
-  response array is `escopos`. The scopes are the five horizons of
-  `bcb_focus_expectativas` **plus `selic`** — and `selic` is not a horizon: its
-  axis is the Copom meeting. Each block names the `tool` that consumes it. The
-  previous name implied `selic` was a queryable horizon of
-  `bcb_focus_expectativas`, which it is not. Never published to npm under the old
-  name.
-
-### v1.4.0
-
-- **Three APIs under one contract, 8 tools → 13.** Focus market-expectations
-  survey (`bcb_focus_expectativas`, `bcb_focus_selic`, `bcb_focus_referencias`)
-  and PTAX exchange rates (`bcb_cambio_cotacao`, `bcb_cambio_moedas`), consolidated
-  by parameter rather than mirroring the source's ~18 OData resources.
-- **Real search.** `bcb_buscar_serie` now queries the Open Data Portal index
-  (3,500+ series, 24-hour cache, metadata only) on top of the curated catalog, and
-  states the index's coverage instead of claiming a series does not exist.
-- Every Focus and PTAX field name verified against the live API, including the
-  Top 5 Selic resource, which publishes its fields in a different case from the
-  other twelve.
-- ODbL obligations shipped with the exchange-rate tools: the BCB disclaimer is
-  passed through verbatim, and non-USD parities are qualified as third-party
-  (Refinitiv) data redistributed by the BCB.
-
-### v1.2.0
-
-- HTTP endpoint via Cloudflare Workers (`https://bcb.sidneybissoli.workers.dev`)
-- Published on Smithery.ai
-- Refactored: tool logic extracted to `src/tools.ts` (shared between stdio and HTTP)
-
-### v1.1.0
-
-- New tool `bcb_variacao` for percentage variation calculation
-- New tool `bcb_comparar` for comparing multiple series
-- 30-second timeout on requests
-- Auto-retry with exponential backoff (3 attempts)
-- Normalized search (accent-insensitive)
-- Additional statistics (max, min, average, range)
-
-### v1.0.0
-
-- Initial release
-- 6 basic tools
-- Catalog with 135 verified series
+Release notes are in [CHANGELOG.md](https://github.com/SidneyBissoli/bcb-br-mcp/blob/main/CHANGELOG.md).
 
 ## Contributing
 
