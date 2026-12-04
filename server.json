@@ -17,13 +17,13 @@
     "url": "https://github.com/SidneyBissoli/bcb-br-mcp",
     "source": "github"
   },
-  "version": "1.19.1",
+  "version": "1.20.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "bcb-br-mcp",
-      "version": "1.19.1",
+      "version": "1.20.0",
       "transport": {
         "type": "stdio"
       }
@@ -42,8 +42,8 @@
         "spec": "https://github.com/SidneyBissoli/mcp-br-commons/blob/main/packages/mcp-surface/SPEC.md",
         "endpoint": "https://bcb.sidneybissoli.com/mcp",
         "declared": {
-          "sha256": "e71100fa749760024bd4ba45cda0ff117070d28e9875a611cd15ac51dcc466a3",
-          "lockedAt": "1.19.0"
+          "sha256": "6c1498b6fe67cff6f450b4c12ecc07e3f14cdb2ec5394b7ad214ec1298817101",
+          "lockedAt": "1.20.0"
         },
         "anonymous": {
           "sha256": "ade1bd429bdfc63453a924614520010bb782ffd8d24fdd6483aa17d5b36b61a4",

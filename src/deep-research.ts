@@ -210,6 +210,8 @@ interface Metadados {
   periodicidadeInferida?: boolean;
   categoria: string;
   ultimoValor?: { data: string; valor: number };
+  /** Presente quando o último valor tem data posterior a hoje (meta Selic). */
+  aviso?: string;
   observacao: string;
 }
 
@@ -222,6 +224,7 @@ function renderizarDocumento(entrada: EntradaAcervo, m: Metadados, serie: SerieP
     `- Periodicidade: ${m.periodicidade}${m.periodicidadeInferida ? " (inferida do espaçamento das observações)" : ""}`,
     ...(serie?.unidade ? [`- Unidade: ${serie.unidade}`] : []),
     ...(m.ultimoValor ? [`- Último valor publicado: ${m.ultimoValor.valor} em ${m.ultimoValor.data}`] : []),
+    ...(m.aviso ? [`- Atenção: ${m.aviso}`] : []),
     `- Fonte: Banco Central do Brasil — SGS`,
     `- Origem no acervo: ${entrada.origem === "curado" ? "catálogo curado do servidor" : "índice do Portal de Dados Abertos do BCB"}`,
     `- ${entrada.url.startsWith(CKAN_DATASET_BASE) ? "Página do dataset" : "Consulta pública (últimas 10 observações)"}: ${entrada.url}`,

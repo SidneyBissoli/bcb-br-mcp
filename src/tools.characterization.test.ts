@@ -144,6 +144,10 @@ describe("bcb_serie_valores", () => {
       totalRegistros: 2,
       periodoInicial: "01/01/2020",
       periodoFinal: "01/02/2020",
+      // Paginação desde a 1.20.0: duas observações cabem numa página só.
+      pagina: 1,
+      totalPaginas: 1,
+      temMais: false,
       dados: [
         { data: "01/01/2020", valor: 0.21 },
         { data: "01/02/2020", valor: 0.25 }

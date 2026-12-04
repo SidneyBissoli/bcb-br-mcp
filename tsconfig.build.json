@@ -8,5 +8,5 @@
   // pacote publicado passaria a apontar, em runtime, para algo que o consumidor
   // não instala. O eval roda do fonte, por tsx.
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/evals"]
+  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/evals", "src/test-support", "src/__fixtures__"]
 }

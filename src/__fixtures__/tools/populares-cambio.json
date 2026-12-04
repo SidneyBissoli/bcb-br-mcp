@@ -1,0 +1,9 @@
+{
+  "caso": "populares-cambio",
+  "tool": "bcb_series_populares",
+  "args": {
+    "categoria": "Câmbio"
+  },
+  "gravadoEm": "2026-12-04T17:27:08.823Z",
+  "interacoes": []
+}

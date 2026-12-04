@@ -26,8 +26,18 @@ export const OLINDA_BASE = "https://olinda.bcb.gov.br/olinda/servico";
 export const EXPECTATIVAS_ODATA = `${OLINDA_BASE}/Expectativas/versao/v1/odata`;
 export const PTAX_ODATA = `${OLINDA_BASE}/PTAX/versao/v1/odata`;
 
-/** Teto de linhas que pedimos numa consulta — a fonte não impõe nenhum. */
+/**
+ * Teto de linhas que aceitamos numa consulta — a fonte não impõe nenhum. Pedimos UMA a mais
+ * (`$top=OLINDA_MAX_LINHAS + 1`) para SABER se a janela passou dele: até a 1.19.1 pedíamos exatamente
+ * o teto, e a janela maior voltava cortada em silêncio, com `totalRegistros` igual ao teto. Medido na
+ * sonda de 04/12/2026: o Focus da Selic de 2024 tem 8.096 coletas; a tool dizia 5.000 e omitia janeiro
+ * a maio sem aviso (a fonte não ordena, e não usamos `$orderby`, então nem "as mais recentes" era
+ * garantido). Agora a janela que passa do teto é recusada com o que fazer (`consultarOData` com `teto`).
+ */
 export const OLINDA_MAX_LINHAS = 5000;
+
+/** O `$top` de uma consulta com teto: uma linha a mais, que denuncia o corte. */
+export const OLINDA_TOP_COM_SONDA = OLINDA_MAX_LINHAS + 1;
 
 /** Literal de string em OData: aspas simples, com `'` duplicado por escape. */
 export function odataString(valor: string): string {
@@ -61,12 +71,23 @@ export function montarUrlOData(base: string, consulta: ConsultaOData): string {
 export async function consultarOData(
   url: string,
   timeoutMs?: number,
-  maxRetries?: number
+  maxRetries?: number,
+  teto?: number
 ): Promise<Array<Record<string, unknown>>> {
   const resposta = (await fetchBcbApi(url, timeoutMs, maxRetries)) as { value?: unknown };
 
   if (!resposta || !Array.isArray(resposta.value)) {
     throw new ErroDaOrigem("Resposta inesperada do Olinda: payload OData sem a coleção `value`", "fonte");
+  }
+
+  // A URL pediu `teto + 1` (OLINDA_TOP_COM_SONDA): a linha a mais prova que a janela não coube.
+  if (teto !== undefined && resposta.value.length > teto) {
+    throw new ErroDaOrigem(
+      `a janela pedida tem mais de ${teto.toLocaleString("pt-BR")} registros na fonte, que não pagina — devolver ` +
+        "só uma parte deles como se fosse o todo omitiria dados sem aviso. Estreite a janela de datas (um " +
+        "trimestre costuma caber) ou filtre por referência ou reunião.",
+      "contrato"
+    );
   }
 
   return resposta.value as Array<Record<string, unknown>>;

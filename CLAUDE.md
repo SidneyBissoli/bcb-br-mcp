@@ -258,6 +258,29 @@ landing page. O contador `legacy_root_post` em `/metrics` mede quem ainda usa.
   versão e rode `npm run surface:lock`", nunca "regrave a trava".
 - `worker/tests/` — auth, rate limit, agregação de uso, status, superfície.
 
+### As quatro camadas (desde a 1.20.0, molde do portfólio)
+
+Uma tabela, `src/test-support/tool-cases.ts` (casos com o CONTEÚDO conferido, em `node:assert`), roda em
+três lugares; o laço é o do `@sbissoli/mcp-tool-tests` — lacuna se conserta lá, não aqui.
+
+1. **Cobertura** (`src/tool-coverage.test.ts`): toda tool do `tools/list` tem caso, gravação, consulta de
+   escolha (`src/evals/fixtures/queries.ts`), pergunta de resposta (`src/evals/answers.ts`) e caso amplo
+   (`src/test-support/casos-amplos.ts`); tool com `limite` sem `pagina` reprova.
+2. **Ao vivo** (`src/tools-live.integration.test.ts` e `src/tamanho.integration.test.ts`, só com
+   `INTEGRATION_TESTS=1`, no `integration.yml` do desktop): os mesmos casos contra o BCB, e os portões de
+   tamanho (pior caso e `limite` máximo abaixo de ~80 mil caracteres).
+3. **Reprodução** (`src/tool-replay.test.ts`, dentro do `npm test`): os casos contra a resposta GRAVADA
+   (`src/__fixtures__/tools/`, escrita só por `npm run fixtures:record`, que grava apenas se o check
+   passa). Vermelho aqui = o nosso código; vermelho só no ao vivo = a fonte mudou. O `Date` fica
+   congelado no `gravadoEm` de `focus-referencias-anual`: a URL dessa tool leva a data de hoje, e o aviso
+   de data futura depende dela — **regrave o conjunto inteiro no mesmo dia**.
+4. **Avaliações**: 4a = escolha de tool (`src/evals/run.ts`, API paga, só com pedido do dono); 4b =
+   resposta (`npm run eval:answers`, `claude -p` na assinatura). Com o 403 da Cloudflare, rode a 4b contra
+   o Worker local (`cd worker && npm run dev`, `-- --url http://localhost:8787/mcp`).
+
+Grave fora da Cloudflare. Caso novo: argumentos fixos e no passado; o que só existe "hoje" se confere por
+forma e relação com o `retrieved_at`, nunca por valor.
+
 ## Trava da superfície (`surface.lock.json`)
 
 **Mudou a superfície sem subir a versão = build vermelho e deploy recusado.**
@@ -353,6 +376,18 @@ Secrets necessários: `NPM_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_I
   montam filtro por construção, com janela padrão em vez de janela aberta.
   `$orderby` não é usado de propósito: já recebemos tudo, ordenar do lado do
   cliente elimina uma classe de falha.
+  **"Recebemos tudo" só vale até o nosso `$top`.** Até a 1.19.1 pedíamos `$top=5000` e a janela maior
+  voltava cortada em silêncio, com `totalRegistros: 5000` (Focus da Selic de 2024: 8.096 coletas; a
+  tool omitia janeiro a maio). Hoje o `$top` é `OLINDA_TOP_COM_SONDA` (teto + 1) e `consultarOData` com
+  `teto` RECUSA a janela quando a linha a mais vem. Não volte a pedir exatamente o teto.
+- **A meta Selic (432) tem datas no FUTURO.** O BCB lança a meta dia a dia até a próxima reunião do
+  Copom; o `ultimos/N` e a janela que passa de hoje trazem esses pontos. Não são observações: são a meta
+  vigente até lá. `avisoDeDatasFuturas` (`series.ts`, dia de Brasília) põe o `aviso` em toda resposta
+  que os serve. Qualquer teste que olhe "o último valor" da 432 depende da data — por isso a reprodução
+  congela o relógio.
+- **Lista longa vai em páginas** (`paginar`, `shared.ts`). O máximo anunciado do `limite` ficou onde
+  estava (apertá-lo é quebra na trava), e o teto efetivo da página é menor onde a resposta não caberia
+  (Focus 200, PTAX 300): a resposta diz isso. `totalRegistros` é sempre da seleção inteira.
 - **A PTAX recebe data em MM-DD-YYYY** nos parâmetros de função — não ISO, não
   dd/MM/yyyy. Mora em `paraDataPtax` (`olinda.ts`), num lugar só. A falha é
   SILENCIOSA: em ISO a fonte responde 200 com zero linhas, não erro. Verificado

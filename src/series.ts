@@ -176,6 +176,39 @@ export function ordenarPorData(observacoes: SerieValor[]): SerieValor[] {
   return [...comData.map(x => x.obs), ...semData];
 }
 
+/** `dd/MM/yyyy` → yyyymmdd (número comparável); `null` fora do formato. */
+function dataComoNumero(data: string): number | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(data);
+  return m ? Number(`${m[3]}${m[2]}${m[1]}`) : null;
+}
+
+/** Hoje em Brasília (UTC−3, sem horário de verão desde 2019), como yyyymmdd. */
+function hojeEmBrasilia(agora: Date): number {
+  const d = new Date(agora.getTime() - 3 * 3_600_000);
+  return d.getUTCFullYear() * 10_000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
+
+/**
+ * Aviso para observação com data POSTERIOR a hoje. Medido na sonda de 04/12/2026: a 432 (meta Selic)
+ * traz a meta lançada dia a dia até a data da próxima reunião do Copom — em 04/12, o último ponto era
+ * 09/12/2026 —, e as tools a apresentavam como "último valor" e "indicador atual" sem dizer que a data
+ * ainda não tinha chegado. O valor está certo (é a meta já decidida e vigente até lá); a leitura "a
+ * Selic em 09/12 foi X" é que não está. `undefined` quando nenhuma data passa de hoje.
+ */
+export function avisoDeDatasFuturas(observacoes: ReadonlyArray<{ data: string }>, agora = new Date()): string | undefined {
+  const hoje = hojeEmBrasilia(agora);
+  const futuras = observacoes.filter(o => (dataComoNumero(o.data) ?? 0) > hoje);
+  if (futuras.length === 0) return undefined;
+  const ultima = futuras.reduce((a, b) => ((dataComoNumero(b.data) ?? 0) > (dataComoNumero(a.data) ?? 0) ? b : a));
+  const h = String(hoje);
+  return (
+    `${futuras.length} observação(ões) têm data posterior a hoje (${h.slice(6)}/${h.slice(4, 6)}/${h.slice(0, 4)}), ` +
+    `até ${ultima.data}: o BCB lança à frente valores já definidos — na meta Selic (432), a meta decidida pelo ` +
+    "Copom fica lançada até o dia da próxima reunião. São o valor vigente até lá, não medições já ocorridas: não " +
+    "os descreva como o valor observado numa data que ainda não chegou."
+  );
+}
+
 /** Dias que uma observação ocupa, por periodicidade — dimensiona janelas. */
 const DIAS_POR_OBSERVACAO: Record<Periodicidade, number> = {
   diaria: 1.45, // dias corridos por dia útil (252 úteis / 365 corridos)
@@ -260,6 +293,16 @@ export interface ResultadoSerie {
   janelaAplicada?: JanelaAplicada;
   /** Requisições gastas à origem, contando a sonda. */
   requisicoes: number;
+  /**
+   * A URL cujos bytes viraram `observacoes`, para o `source_url` da proveniência (só `buscarUltimosSgs`).
+   * Até a 1.19.1 as tools de últimos valores citavam a série inteira (`/dados?formato=json`), que não foi
+   * pedida e que, numa série diária, o SGS recusa com 406.
+   */
+  urlLida?: string;
+}
+
+export function urlUltimos(codigo: number, n: number): string {
+  return `${BCB_SGS_BASE}.${codigo}/dados/ultimos/${n}?formato=json`;
 }
 
 export function urlSerie(codigo: number, inicio?: string, fim?: string): string {
@@ -498,15 +541,14 @@ export async function buscarUltimosSgs(
 ): Promise<ResultadoSerie> {
   if (quantidade <= TETO_ULTIMOS) {
     const ultimos = async (n: number): Promise<SerieValor[]> => {
-      const url = `${BCB_SGS_BASE}.${codigo}/dados/ultimos/${n}?formato=json`;
-      const dados = (await fetchBcbApi(url, timeoutMs, maxRetries)) as SerieValor[];
+      const dados = (await fetchBcbApi(urlUltimos(codigo, n), timeoutMs, maxRetries)) as SerieValor[];
       // `ultimos/N` é o caminho onde a origem devolve descendente em parte das
       // séries — ver `ordenarPorData`.
       return ordenarPorData(Array.isArray(dados) ? dados : []);
     };
     try {
       const observacoes = await ultimos(quantidade);
-      return { observacoes, periodicidade: inferirPeriodicidade(observacoes), requisicoes: 1 };
+      return { observacoes, periodicidade: inferirPeriodicidade(observacoes), requisicoes: 1, urlLida: urlUltimos(codigo, quantidade) };
     } catch (erro) {
       // Contorno de defeito da ORIGEM, medido em 22/10/2026: a 190 (IGP-DI)
       // responde um envelope de erro `{"erro":{}}` com 200 a `ultimos/1` em
@@ -518,7 +560,7 @@ export async function buscarUltimosSgs(
       // o erro sobe como veio.
       if (!(erro instanceof ErroEnvelopeDeErroSgs) || quantidade >= TETO_ULTIMOS) throw erro;
       const observacoes = (await ultimos(quantidade + 1)).slice(-quantidade);
-      return { observacoes, periodicidade: inferirPeriodicidade(observacoes), requisicoes: 2 };
+      return { observacoes, periodicidade: inferirPeriodicidade(observacoes), requisicoes: 2, urlLida: urlUltimos(codigo, quantidade + 1) };
     }
   }
 
@@ -537,7 +579,8 @@ export async function buscarUltimosSgs(
     observacoes,
     periodicidade: inferirPeriodicidade(observacoes) ?? periodicidade,
     ...(janelas.length > 1 ? { chunking: { janelas: janelas.length, fatiaAnos: FATIA_ANOS } } : {}),
-    requisicoes: 1 + fatias.requisicoes
+    requisicoes: 1 + fatias.requisicoes,
+    urlLida: urlSerie(codigo, inicio, fim)
   };
 }
 

@@ -645,6 +645,85 @@ export function calculateVariation(valorInicial: number, valorFinal: number): nu
   return ((valorFinal - valorInicial) / Math.abs(valorInicial)) * 100;
 }
 
+// ==================== PAGINAÇÃO ====================
+
+/**
+ * Uma página de uma lista já inteira na memória. Existe desde a 1.20.0 (sonda das quatro camadas,
+ * 04/12/2026): as tools com `limite` cortavam a lista e diziam "aumente 'limite' ou estreite a janela",
+ * e o máximo anunciado não cabia no que o cliente recebe (~80 mil caracteres): o Focus da Selic de um ano
+ * com `limite: 500` dava 155 mil, o EUR de um ano com 1000 boletins ~225 mil, e `bcb_serie_valores` de
+ * uma série diária de 10 anos — sem limite nenhum — 159 mil. Com página, todo item da seleção é
+ * alcançável com o `limite` que cabe, e o total vem sempre ao lado.
+ */
+export interface Pagina<T> {
+  itens: T[];
+  pagina: number;
+  totalPaginas: number;
+  temMais: boolean;
+}
+
+export function paginar<T>(todos: readonly T[], limite: number, pagina = 1): Pagina<T> {
+  const tamanho = Math.max(1, Math.floor(limite));
+  const p = Math.max(1, Math.floor(pagina));
+  const inicio = (p - 1) * tamanho;
+  return {
+    itens: todos.slice(inicio, inicio + tamanho),
+    pagina: p,
+    totalPaginas: Math.max(1, Math.ceil(todos.length / tamanho)),
+    temMais: inicio + tamanho < todos.length
+  };
+}
+
+/**
+ * A frase que acompanha uma página cortada ou além do fim; `undefined` quando a página tem tudo.
+ * `rotulo` é o plural do item ("coletas", "boletins", "observações", "séries").
+ */
+export function observacaoDaPagina<T>(pag: Pagina<T>, total: number, rotulo: string): string | undefined {
+  if (total > 0 && pag.itens.length === 0) {
+    return `A página ${pag.pagina} passa do fim: a seleção tem ${total} ${rotulo} em ${pag.totalPaginas} página(s).`;
+  }
+  if (pag.temMais) {
+    return (
+      `Exibindo ${pag.itens.length} de ${total} ${rotulo} (página ${pag.pagina} de ${pag.totalPaginas}); ` +
+      `peça \`pagina: ${pag.pagina + 1}\` para continuar.`
+    );
+  }
+  return undefined;
+}
+
+/**
+ * Tamanho de página efetivo quando o máximo ANUNCIADO de `limite` não cabe numa resposta. Os máximos
+ * publicados até a 1.19.1 (500 no Focus, 1000 na PTAX) continuam aceitos — apertá-los quebraria quem
+ * já os usa (a trava da superfície acusou) —, e a página sai com o que cabe, dito na descrição e na
+ * resposta.
+ */
+export function tamanhoDaPagina(pedido: number | undefined, padrao: number, cabe: number): { tamanho: number; reduzido: boolean } {
+  const p = pedido ?? padrao;
+  return p > cabe ? { tamanho: cabe, reduzido: true } : { tamanho: p, reduzido: false };
+}
+
+/** A frase do pedido reduzido, para ir à frente da `observacao`. */
+export function avisoDePaginaReduzida(pedido: number, cabe: number, rotulo: string): string {
+  return `Páginas de até ${cabe} ${rotulo}: o \`limite\` de ${pedido} não caberia numa resposta. `;
+}
+
+/** O parâmetro `pagina` de toda tool paginada. */
+export const PAGINA_INPUT = {
+  type: "number" as const,
+  description:
+    "Página da lista, a partir de 1 (padrão 1), com o tamanho dado por `limite`. Quando `temMais` vier true, " +
+    "peça a página seguinte para alcançar o resto da seleção.",
+  default: 1,
+  minimum: 1
+};
+
+/** Os campos de paginação que toda tool paginada devolve. */
+export const PAGINA_OUTPUT = {
+  pagina: { type: "number" as const, description: "Página devolvida (a partir de 1)" },
+  totalPaginas: { type: "number" as const, description: "Quantas páginas a seleção tem com este `limite`" },
+  temMais: { type: "boolean" as const, description: "true quando há itens depois desta página" }
+};
+
 // ==================== SCHEMA ====================
 
 /**

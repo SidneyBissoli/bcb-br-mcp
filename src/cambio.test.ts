@@ -212,3 +212,35 @@ describe("bcb_cambio_moedas", () => {
     expect((porSimbolo.moedas as Array<Record<string, unknown>>).map(m => m.simbolo)).toEqual(["EUR"]);
   });
 });
+
+describe("moeda inexistente (1.20.0)", () => {
+  // Sonda de 04/12/2026: `moeda: "XYZ"` voltava vazio com a frase de fim de semana e feriado.
+  function mockPorRecurso(cotacoes: unknown[], moedas: unknown[]): void {
+    global.fetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      fetchCalls.push(url);
+      const value = url.includes("/Moedas?") ? moedas : cotacoes;
+      return new Response(JSON.stringify({ value }), { status: 200, headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+  }
+
+  it("símbolo que a PTAX não publica é dito como tal, não como dia sem cotação", async () => {
+    mockPorRecurso([], [{ simbolo: "EUR", nomeFormatado: "Euro", tipoMoeda: "B" }]);
+    const r = await call("bcb_cambio_cotacao", { moeda: "XYZ", data: "2024-12-02" });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/A PTAX não publica a moeda de símbolo "XYZ"/);
+  });
+
+  it("símbolo que existe, em dia sem boletim, segue vazio com a explicação do calendário", async () => {
+    mockPorRecurso([], [{ simbolo: "EUR", nomeFormatado: "Euro", tipoMoeda: "B" }]);
+    const out = structured(await call("bcb_cambio_cotacao", { moeda: "EUR", data: "2024-12-01" }));
+    expect(out.totalRegistros).toBe(0);
+    expect(out.observacao).toMatch(/fim de semana/);
+  });
+
+  it("o dólar vazio não consulta a lista de moedas", async () => {
+    mockPorRecurso([], []);
+    await call("bcb_cambio_cotacao", { moeda: "USD", data: "2024-12-01" });
+    expect(fetchCalls.some(u => u.includes("/Moedas?"))).toBe(false);
+  });
+});

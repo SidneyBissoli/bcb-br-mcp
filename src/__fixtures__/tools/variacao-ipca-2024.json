@@ -1,0 +1,68 @@
+{
+  "caso": "variacao-ipca-2024",
+  "tool": "bcb_variacao",
+  "args": {
+    "codigo": 433,
+    "dataInicial": "01/01/2024",
+    "dataFinal": "31/12/2024"
+  },
+  "gravadoEm": "2026-12-04T17:27:12.625Z",
+  "interacoes": [
+    {
+      "metodo": "GET",
+      "url": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01/01/2024&dataFinal=31/12/2024",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "json": [
+        {
+          "data": "01/01/2024",
+          "valor": "0.42"
+        },
+        {
+          "data": "01/02/2024",
+          "valor": "0.83"
+        },
+        {
+          "data": "01/03/2024",
+          "valor": "0.16"
+        },
+        {
+          "data": "01/04/2024",
+          "valor": "0.38"
+        },
+        {
+          "data": "01/05/2024",
+          "valor": "0.46"
+        },
+        {
+          "data": "01/06/2024",
+          "valor": "0.21"
+        },
+        {
+          "data": "01/07/2024",
+          "valor": "0.38"
+        },
+        {
+          "data": "01/08/2024",
+          "valor": "-0.02"
+        },
+        {
+          "data": "01/09/2024",
+          "valor": "0.44"
+        },
+        {
+          "data": "01/10/2024",
+          "valor": "0.56"
+        },
+        {
+          "data": "01/11/2024",
+          "valor": "0.39"
+        },
+        {
+          "data": "01/12/2024",
+          "valor": "0.52"
+        }
+      ]
+    }
+  ]
+}

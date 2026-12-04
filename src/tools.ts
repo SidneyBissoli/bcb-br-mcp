@@ -35,6 +35,7 @@ import {
   alinharSeries,
   buscarSerieSgs,
   buscarUltimosSgs,
+  avisoDeDatasFuturas,
   chaveMes,
   construirDeflator,
   deflacionar,
@@ -58,6 +59,11 @@ import {
   formatDateForApi,
   mensagemDeErro,
   normalizeString,
+  observacaoDaPagina,
+  PAGINA_INPUT,
+  PAGINA_OUTPUT,
+  paginar,
+  type Pagina,
   sealDeep,
   structuredResult,
   upstreamBcb,
@@ -85,6 +91,7 @@ export {
   TETO_ULTIMOS,
   buscarSerieSgs,
   buscarUltimosSgs,
+  avisoDeDatasFuturas,
   harmonizar,
   inferirPeriodicidade
 } from "./series.js";
@@ -579,12 +586,13 @@ function provSerieSgs(
   codigo: number,
   observacoes: Array<{ data: string }>,
   janela: { dataInicial?: string; dataFinal?: string } = {},
-  derivado?: { nota: string }
+  derivado?: { nota: string },
+  urlLida?: string
 ): Proveniencia {
   const info = SERIES_POPULARES.find(s => s.codigo === codigo);
   return provenienciaBcb({
     fonte: "SGS",
-    url: urlSerie(
+    url: urlLida ?? urlSerie(
       codigo,
       janela.dataInicial ? formatDateForApi(janela.dataInicial) : undefined,
       janela.dataFinal ? formatDateForApi(janela.dataFinal) : undefined
@@ -648,6 +656,35 @@ function blocoRede(resultado: ResultadoSerie): Record<string, unknown> {
   };
 }
 
+/**
+ * Observações por página em `bcb_serie_valores` (padrão e máximo): 1.000 observações de uma série diária
+ * são ~64 mil caracteres, dentro dos ~80 mil que o cliente recebe. Até a 1.19.1 a tool não tinha limite,
+ * e dez anos do dólar diário (2.500 observações) saíam com 159 mil caracteres, cortados no cliente.
+ */
+export const LIMITE_OBSERVACOES = 1000;
+
+/**
+ * O mesmo para `bcb_deflacionar`, cuja linha leva valor nominal, real e fator (~120 caracteres): 500 por
+ * página. Até a 1.19.1, dez anos do dólar diário deflacionado saíam com 304 mil caracteres.
+ */
+export const LIMITE_DEFLACIONADAS = 500;
+
+/** `{ aviso }` quando há aviso, `{}` quando não — o campo some em vez de vir nulo. */
+function comAviso(aviso: string | undefined): { aviso?: string } {
+  return aviso ? { aviso } : {};
+}
+
+/** Os campos de paginação de uma resposta, com a `observacao` quando a página não traz tudo. */
+function camposDaPagina<T>(pag: Pagina<T>, total: number, rotulo = "observações"): Record<string, unknown> {
+  const observacao = observacaoDaPagina(pag, total, rotulo);
+  return {
+    pagina: pag.pagina,
+    totalPaginas: pag.totalPaginas,
+    temMais: pag.temMais,
+    ...(observacao ? { observacao } : {})
+  };
+}
+
 export async function handleSerieValores(
   args: {
     codigo: number;
@@ -655,6 +692,8 @@ export async function handleSerieValores(
     dataFinal?: string;
     frequencia?: FrequenciaAlvo;
     agregacao?: Agregacao;
+    limite?: number;
+    pagina?: number;
   },
   timeoutMs?: number,
   maxRetries?: number
@@ -690,13 +729,16 @@ export async function handleSerieValores(
 
     if (args.frequencia) {
       const h = harmonizar(dados, args.frequencia, args.agregacao ?? "ultimo", resultado.periodicidade);
+      const pag = paginar(h.dados, args.limite ?? LIMITE_OBSERVACOES, args.pagina);
       return resultadoComProveniencia(
         {
           serie,
           totalRegistros: h.dados.length,
           periodoInicial: h.dados[0]?.data,
           periodoFinal: h.dados[h.dados.length - 1]?.data,
-          dados: h.dados,
+          ...camposDaPagina(pag, h.dados.length),
+          ...comAviso(avisoDeDatasFuturas(observacoes)),
+          dados: pag.itens,
           harmonizacao: {
             frequencia: h.frequencia,
             agregacao: h.agregacao,
@@ -711,13 +753,16 @@ export async function handleSerieValores(
       );
     }
 
+    const pag = paginar(dados, args.limite ?? LIMITE_OBSERVACOES, args.pagina);
     return resultadoComProveniencia(
       {
         serie,
         totalRegistros: dados.length,
         periodoInicial: observacoes[0].data,
         periodoFinal: observacoes[observacoes.length - 1].data,
-        dados,
+        ...camposDaPagina(pag, dados.length),
+        ...comAviso(avisoDeDatasFuturas(observacoes)),
+        dados: pag.itens,
         ...blocoRede(resultado)
       },
       provSerieSgs(args.codigo, observacoes, args)
@@ -747,7 +792,7 @@ export async function handleSerieUltimos(
           observacao: `Nenhum dado encontrado para a série ${args.codigo}.`,
           ...blocoRede(resultado)
         },
-        provSerieSgs(args.codigo, resultado.observacoes)
+        provSerieSgs(args.codigo, resultado.observacoes, {}, undefined, resultado.urlLida)
       );
     }
 
@@ -756,9 +801,10 @@ export async function handleSerieUltimos(
         serie,
         totalRegistros: resultado.observacoes.length,
         dados: resultado.observacoes.map(d => ({ data: d.data, valor: parseFloat(d.valor) })),
+        ...comAviso(avisoDeDatasFuturas(resultado.observacoes)),
         ...blocoRede(resultado)
       },
-      provSerieSgs(args.codigo, resultado.observacoes)
+      provSerieSgs(args.codigo, resultado.observacoes, {}, undefined, resultado.urlLida)
     );
   } catch (error) {
     return erroDeExcecao(`Erro ao consultar últimos valores da série ${args.codigo}`, error);
@@ -809,7 +855,7 @@ export async function handleSerieMetadados(
     // nome e a categoria vêm do catálogo curado do servidor, que tem licença e
     // instante próprios. Foi dar a mesma cara a essas duas coisas que deixou 21
     // nomes trocados sobreviverem por versões (sessão 07).
-    const proveniencia: Proveniencia[] = [provSerieSgs(args.codigo, observacoes)];
+    const proveniencia: Proveniencia[] = [provSerieSgs(args.codigo, observacoes, {}, undefined, resultado.urlLida)];
     if (serieInfo) proveniencia.push(provCatalogoCurado(`série ${args.codigo}`));
 
     return resultadoComProveniencia(
@@ -821,6 +867,7 @@ export async function handleSerieMetadados(
         categoria: serieInfo?.categoria || "Não categorizada",
         fonte: "Banco Central do Brasil",
         ...(ultima ? { ultimoValor: { data: ultima.data, valor: parseFloat(ultima.valor) } } : {}),
+        ...comAviso(avisoDeDatasFuturas(ultima ? [ultima] : [])),
         urlConsulta,
         urlUltimos10,
         observacao: serieInfo
@@ -873,14 +920,17 @@ export async function handleSeriesPopulares(
  * datasets do portal nomeados por código, que não são o SGS inteiro.
  */
 export async function handleBuscarSerie(
-  args: { termo: string; limite?: number },
+  args: { termo: string; limite?: number; pagina?: number },
   timeoutMs?: number,
   maxRetries?: number
 ): Promise<ToolResult> {
   try {
-    const limite = args.limite ?? 20;
     const { snapshot, aviso } = await obterCatalogo(timeoutMs, maxRetries);
-    const { total, series, notas } = buscarSeries(args.termo, SERIES_POPULARES, snapshot?.entradas ?? null, limite);
+    // A busca devolve a seleção inteira (já ordenada: curadas primeiro) e a página sai daqui.
+    const encontradas = buscarSeries(args.termo, SERIES_POPULARES, snapshot?.entradas ?? null, Number.MAX_SAFE_INTEGER);
+    const { total, notas } = encontradas;
+    const pag = paginar(encontradas.series, args.limite ?? 20, args.pagina);
+    const series = pag.itens;
 
     const catalogo = snapshot
       ? {
@@ -905,6 +955,9 @@ export async function handleBuscarSerie(
     const payload: Record<string, unknown> = {
       termo: args.termo,
       totalEncontradas: total,
+      pagina: pag.pagina,
+      totalPaginas: pag.totalPaginas,
+      temMais: pag.temMais,
       series,
       catalogo
     };
@@ -912,7 +965,8 @@ export async function handleBuscarSerie(
     // A tradução de vocabulário é DITA: sem isto o resultado parece vir do que
     // o usuário escreveu.
     if (notas.length > 0) payload.notasVocabulario = notas;
-    if (series.length < total) payload.observacao = `Exibindo ${series.length} de ${total} séries; aumente 'limite' ou refine o termo.`;
+    const observacaoPagina = observacaoDaPagina(pag, total, "séries");
+    if (observacaoPagina) payload.observacao = observacaoPagina;
     if (aviso) payload.avisos = [aviso];
 
     if (total === 0) {
@@ -978,7 +1032,13 @@ export async function handleIndicadoresAtuais(
           const ultimo = observacoes[observacoes.length - 1];
 
           if (ultimo) {
-            return { indicador: ind.nome, codigo: ind.codigo, data: ultimo.data, valor: parseFloat(ultimo.valor) };
+            return {
+              indicador: ind.nome,
+              codigo: ind.codigo,
+              data: ultimo.data,
+              valor: parseFloat(ultimo.valor),
+              ...comAviso(avisoDeDatasFuturas([ultimo]))
+            };
           }
           return { indicador: ind.nome, codigo: ind.codigo, erro: "Sem dados disponíveis" };
         } catch (err) {
@@ -1474,6 +1534,8 @@ export async function handleDeflacionar(
     mesBase?: string;
     frequencia?: FrequenciaAlvo;
     agregacao?: Agregacao;
+    limite?: number;
+    pagina?: number;
   },
   timeoutMs?: number,
   maxRetries?: number
@@ -1563,8 +1625,11 @@ export async function handleDeflacionar(
       );
     }
 
+    const pag = paginar(dados, args.limite ?? LIMITE_DEFLACIONADAS, args.pagina);
     return resultadoComProveniencia({
       serie: { ...refSerie(args.codigo, serie.periodicidade), totalRegistros: dados.length },
+      totalRegistros: dados.length,
+      ...camposDaPagina(pag, dados.length),
       deflator: {
         indice: chaveIndice.toUpperCase(),
         codigo: deflatorInfo.codigo,
@@ -1576,7 +1641,7 @@ export async function handleDeflacionar(
         descricao: `Todos os valores em \`valorReal\` estão expressos em reais de ${deflator.mesBase}.`
       },
       periodo: { dataInicial: inicio, dataFinal: fim },
-      dados,
+      dados: pag.itens,
       variacao,
       derivacao: DERIVACAO_DEFLACAO,
       ...(harmonizacao ? { harmonizacao } : {}),
@@ -1836,8 +1901,12 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "percentual use bcb_variacao; para comparar várias séries use bcb_comparar; se não souber o " +
     "código, descubra-o antes com bcb_buscar_serie ou bcb_series_populares. " +
     "Retorna: objeto `serie` (codigo, nome, categoria, periodicidade), `totalRegistros`, " +
-    "`periodoInicial`, `periodoFinal` e `dados` (array de {data, valor}); quando não há dados, " +
-    "`totalRegistros` = 0 e uma `observacao` explicativa. " +
+    "`periodoInicial`, `periodoFinal`, `pagina`, `totalPaginas`, `temMais` e `dados` (array de {data, valor}); " +
+    "quando não há dados, `totalRegistros` = 0 e uma `observacao` explicativa; com observação de data " +
+    "posterior a hoje (a meta Selic é lançada até a próxima reunião do Copom), um `aviso`. " +
+    "Página: até 1.000 observações por resposta (`limite`), em ordem cronológica; `totalRegistros`, " +
+    "`periodoInicial` e `periodoFinal` são da seleção inteira, e `temMais: true` pede a `pagina` seguinte " +
+    "— ou reduza a série com `frequencia`. " +
     "Períodos longos: a API do BCB limita séries DIÁRIAS a 10 anos por consulta e recusa janela aberta " +
     "(HTTP 406). Isso é tratado automaticamente — a janela é fatiada em requisições de até 3 anos e o " +
     "resultado vem fundido e ordenado, com `chunking` na resposta dizendo quantas janelas foram usadas; " +
@@ -1854,7 +1923,9 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "do IPCA). Quantidade entre 1 e 1000 (padrão 10). " +
     "Quando NÃO usar: para um intervalo de datas ou o histórico completo use bcb_serie_valores. " +
     "Retorna: objeto `serie`, `totalRegistros` e `dados` (array de {data, valor}); sem dados, " +
-    "`totalRegistros` = 0 com `observacao`. " +
+    "`totalRegistros` = 0 com `observacao`. Data posterior a hoje vem com `aviso`: a meta Selic (432) é " +
+    "lançada dia a dia até a próxima reunião do Copom, e esses pontos são a meta vigente até lá, não " +
+    "observações já ocorridas. " +
     "Acima de 20: o endpoint nativo do BCB rejeita N > 20 em qualquer periodicidade, então o servidor " +
     "descobre a periodicidade da série e busca por janela de datas, devolvendo os N últimos pontos. " +
     NOTA_O_QUE_E_CADA_NUMERO +
@@ -1866,7 +1937,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "Quando usar: para confirmar o que uma série representa e com que frequência é publicada antes de " +
     "consultar os dados. Quando NÃO usar: para os valores em si use bcb_serie_valores ou bcb_serie_ultimos. " +
     "Retorna: codigo, nome, periodicidade, categoria, fonte, `ultimoValor` e URLs diretas da API " +
-    "(urlConsulta, urlUltimos10). " +
+    "(urlConsulta, urlUltimos10); `aviso` quando o último valor tem data posterior a hoje (meta Selic). " +
     "Limite da fonte: a API do SGS NÃO publica endpoint de metadados por série — não há unidade de medida " +
     `disponível. Nome e categoria vêm do catálogo curado do servidor (${TOTAL_CURADAS} séries verificadas contra a ` +
     "origem) e, fora dele, a periodicidade é inferida do espaçamento das observações, sinalizada por " +
@@ -1895,7 +1966,8 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "'Inflação'); vários termos são combinados com E ('ipca servicos'). " +
     "Quando usar: para descobrir o código de uma série antes de consultar valores. Quando NÃO usar: para " +
     "navegar tudo por categoria use bcb_series_populares; para valores use bcb_serie_valores. " +
-    "Retorna: `termo`, `totalEncontradas`, `series` (cada item com codigo, nome, origem — 'curado' ou " +
+    "Retorna: `termo`, `totalEncontradas` (a seleção inteira), `pagina`, `totalPaginas`, `temMais`, " +
+    "`series` (a página pedida; cada item com codigo, nome, origem — 'curado' ou " +
     "'indice' — e, no índice, `dataset` com a página do portal), `catalogo` (origem, obtidoEm, " +
     "seriesIndexadas, cobertura) e, quando aplicável, `observacao`, `avisos`, `mensagem` e `sugestao`. " +
     "Cobertura: o índice NÃO é o SGS inteiro, portanto não encontrar aqui não prova que a série não " +
@@ -1913,7 +1985,8 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "Quando usar: para um panorama econômico rápido. Quando NÃO usar: para qualquer outra série, para " +
     "dados históricos ou para escolher o período use bcb_serie_ultimos ou bcb_serie_valores. " +
     "Retorna: `consultadoEm` (timestamp ISO 8601) e `indicadores` (array com indicador, codigo, data, " +
-    "valor — ou `erro` no item). Resiliente: cada indicador é buscado de forma independente, então a " +
+    "valor — ou `erro` no item —, e `aviso` quando a data é posterior a hoje: a meta Selic é lançada até a " +
+    "próxima reunião do Copom, e é a meta vigente até lá). Resiliente: cada indicador é buscado de forma independente, então a " +
     "falha de um não derruba os demais. " + BEHAVIOR_NOTE,
 
   bcb_variacao:
@@ -1985,9 +2058,10 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     "para a série nominal crua use bcb_serie_valores. " +
     "Índice: `ipca` (padrão), `inpc` ou `igpm`. Base: `mesBase` no formato yyyy-MM define em reais de que " +
     "mês os valores são expressos; sem ele, usa o último mês publicado do índice ('em reais de hoje'). " +
-    "Retorna: `serie`, `deflator` (índice, código, cobertura), `base`, `periodo`, `dados` (cada ponto com " +
-    "valorNominal, `valorReal` e `fator`), `variacao` (a percentual nominal ao lado da real no mesmo " +
-    "período), `derivacao` e `avisos`. " +
+    "Retorna: `serie`, `deflator` (índice, código, cobertura), `base`, `periodo`, `totalRegistros`, " +
+    "`pagina`, `totalPaginas`, `temMais`, `dados` (a página pedida, até 500 pontos; cada um com " +
+    "valorNominal, `valorReal` e `fator`), `variacao` (a percentual nominal ao lado da real, sempre do " +
+    "período inteiro), `derivacao` e `avisos`. " +
     "Limite da fonte: o SGS não publica número-índice, então o índice é reconstruído compondo as variações " +
     "mensais — reconstrução conferida contra a própria fonte (diferença máxima de 0,0052 ponto percentual " +
     "contra o acumulado oficial em 12 meses). Observação fora da cobertura do índice recebe " +
@@ -2024,7 +2098,17 @@ const RAW_TOOL_DEFINITIONS = [
         dataInicial: { type: "string" as const, description: "Data inicial no formato yyyy-MM-dd ou dd/MM/yyyy (opcional)" },
         dataFinal: { type: "string" as const, description: "Data final no formato yyyy-MM-dd ou dd/MM/yyyy (opcional)" },
         frequencia: FREQUENCIA_INPUT,
-        agregacao: AGREGACAO_INPUT
+        agregacao: AGREGACAO_INPUT,
+        limite: {
+          type: "number" as const,
+          description:
+            "Observações por página (1-1000, padrão 1000), em ordem cronológica. Série diária longa passa de uma " +
+            "página: peça a seguinte com `pagina`, ou reduza com `frequencia` (mensal, trimestral, anual).",
+          default: LIMITE_OBSERVACOES,
+          minimum: 1,
+          maximum: LIMITE_OBSERVACOES
+        },
+        pagina: PAGINA_INPUT
       },
       required: ["codigo"]
     },
@@ -2032,14 +2116,16 @@ const RAW_TOOL_DEFINITIONS = [
       type: "object" as const,
       properties: {
         serie: SERIE_REF_CONSULTADA_SCHEMA,
-        totalRegistros: { type: "number" as const, description: "Quantidade de observações retornadas" },
-        periodoInicial: { type: "string" as const, description: "Data da primeira observação" },
-        periodoFinal: { type: "string" as const, description: "Data da última observação" },
-        dados: { type: "array" as const, description: "Observações históricas", items: OBSERVACAO_OU_AGREGADO_SCHEMA },
+        totalRegistros: { type: "number" as const, description: "Observações da seleção inteira, em todas as páginas" },
+        periodoInicial: { type: "string" as const, description: "Data da primeira observação da seleção inteira" },
+        periodoFinal: { type: "string" as const, description: "Data da última observação da seleção inteira" },
+        ...PAGINA_OUTPUT,
+        dados: { type: "array" as const, description: "Observações da página pedida, em ordem cronológica", items: OBSERVACAO_OU_AGREGADO_SCHEMA },
         harmonizacao: HARMONIZACAO_SCHEMA,
         chunking: CHUNKING_SCHEMA,
         janelaAplicada: JANELA_APLICADA_SCHEMA,
-        observacao: { type: "string" as const, description: "Mensagem informativa (ex.: quando não há dados)" }
+        aviso: { type: "string" as const, description: "Presente quando há observação com data posterior a hoje (a meta Selic é lançada até a próxima reunião do Copom): o que esses pontos são e como não lê-los" },
+        observacao: { type: "string" as const, description: "Mensagem informativa: quando não há dados, quando há mais páginas ou quando a página pedida passa do fim" }
       },
       required: ["serie", "totalRegistros", "dados"]
     }
@@ -2077,6 +2163,7 @@ const RAW_TOOL_DEFINITIONS = [
         totalRegistros: { type: "number" as const, description: "Quantidade de observações retornadas" },
         dados: { type: "array" as const, description: "Observações mais recentes", items: OBSERVACAO_SCHEMA },
         chunking: CHUNKING_SCHEMA,
+        aviso: { type: "string" as const, description: "Presente quando há observação com data posterior a hoje (a meta Selic é lançada até a próxima reunião do Copom): o que esses pontos são e como não lê-los" },
         observacao: { type: "string" as const, description: "Mensagem informativa (ex.: quando não há dados)" }
       },
       required: ["serie", "totalRegistros", "dados"]
@@ -2114,6 +2201,7 @@ const RAW_TOOL_DEFINITIONS = [
         ultimoValor: { ...OBSERVACAO_SCHEMA, description: "Última observação disponível" },
         urlConsulta: { type: "string" as const, description: "URL da API do BCB para consulta completa" },
         urlUltimos10: { type: "string" as const, description: "URL da API do BCB para os últimos 10 valores" },
+        aviso: { type: "string" as const, description: "Presente quando há observação com data posterior a hoje (a meta Selic é lançada até a próxima reunião do Copom): o que esses pontos são e como não lê-los" },
         observacao: { type: "string" as const, description: "Observação sobre a origem dos metadados" }
       },
       required: ["codigo", "nome", "fonte"]
@@ -2178,11 +2266,12 @@ const RAW_TOOL_DEFINITIONS = [
         },
         limite: {
           type: "number" as const,
-          description: "Máximo de séries a devolver (1-100, padrão: 20). `totalEncontradas` traz o total antes do corte.",
+          description: "Séries por página (1-100, padrão: 20). `totalEncontradas` traz o total da seleção inteira.",
           default: 20,
           minimum: 1,
           maximum: 100
-        }
+        },
+        pagina: PAGINA_INPUT
       },
       required: ["termo"]
     },
@@ -2190,7 +2279,8 @@ const RAW_TOOL_DEFINITIONS = [
       type: "object" as const,
       properties: {
         termo: { type: "string" as const, description: "Termo pesquisado" },
-        totalEncontradas: { type: "number" as const, description: "Quantidade de séries encontradas, antes do corte por `limite`" },
+        totalEncontradas: { type: "number" as const, description: "Séries da seleção inteira, em todas as páginas" },
+        ...PAGINA_OUTPUT,
         series: {
           type: "array" as const,
           description: "Séries que correspondem ao termo — as do catálogo curado primeiro",
@@ -2230,7 +2320,7 @@ const RAW_TOOL_DEFINITIONS = [
           },
           required: ["origem", "seriesIndexadas", "cobertura"]
         },
-        observacao: { type: "string" as const, description: "Aviso de corte quando há mais resultados que `limite`" },
+        observacao: { type: "string" as const, description: "Presente quando há mais páginas ou quando a página pedida passa do fim, com o que fazer" },
         notasVocabulario: {
           type: "array" as const,
           description: "Quando um termo foi ampliado para a palavra que o BCB usa (déficit→resultado primário), diz qual",
@@ -2275,6 +2365,7 @@ const RAW_TOOL_DEFINITIONS = [
               codigo: { type: "number" as const, description: "Código da série no SGS/BCB" },
               data: { type: "string" as const, description: "Data da observação" },
               valor: { type: "number" as const, description: "Valor mais recente" },
+              aviso: { type: "string" as const, description: "Presente quando há observação com data posterior a hoje (a meta Selic é lançada até a próxima reunião do Copom): o que esses pontos são e como não lê-los" },
               erro: { type: "string" as const, description: "Mensagem de erro quando o indicador não pôde ser obtido" }
             },
             required: ["indicador", "codigo"]
@@ -2637,7 +2728,17 @@ const RAW_TOOL_DEFINITIONS = [
             "publicado do índice — isto é, 'em reais de hoje'."
         },
         frequencia: FREQUENCIA_INPUT,
-        agregacao: AGREGACAO_INPUT
+        agregacao: AGREGACAO_INPUT,
+        limite: {
+          type: "number" as const,
+          description:
+            "Observações por página (1-500, padrão 500), em ordem cronológica; a variação nominal × real é sempre " +
+            "a do período inteiro. Série diária longa: peça a página seguinte com `pagina`, ou use `frequencia`.",
+          default: LIMITE_DEFLACIONADAS,
+          minimum: 1,
+          maximum: LIMITE_DEFLACIONADAS
+        },
+        pagina: PAGINA_INPUT
       },
       required: ["codigo", "dataInicial", "dataFinal"]
     },
@@ -2662,7 +2763,7 @@ const RAW_TOOL_DEFINITIONS = [
                 "do catálogo — a API do SGS não publica metadados de série."
             },
             natureza: NATUREZA_SCHEMA,
-            totalRegistros: { type: "number" as const, description: "Quantidade de observações em `dados`" }
+            totalRegistros: { type: "number" as const, description: "Observações da seleção inteira (o mesmo que o `totalRegistros` do topo, mantido por compatibilidade)" }
           },
           required: ["codigo", "nome"]
         },
@@ -2703,9 +2804,12 @@ const RAW_TOOL_DEFINITIONS = [
           },
           required: ["dataInicial", "dataFinal"]
         },
+        totalRegistros: { type: "number" as const, description: "Observações da seleção inteira, em todas as páginas" },
+        ...PAGINA_OUTPUT,
+        observacao: { type: "string" as const, description: "Presente quando há mais páginas ou quando a página pedida passa do fim, com o que fazer" },
         dados: {
           type: "array" as const,
-          description: "Observações com o valor publicado e o valor em moeda constante",
+          description: "Observações da página pedida, com o valor publicado e o valor em moeda constante",
           items: {
             type: "object" as const,
             properties: {
@@ -2746,7 +2850,7 @@ const RAW_TOOL_DEFINITIONS = [
         chunking: CHUNKING_SCHEMA,
         janelaAplicada: JANELA_APLICADA_SCHEMA
       },
-      required: ["serie", "deflator", "base", "periodo", "dados", "variacao", "derivacao"]
+      required: ["serie", "deflator", "base", "periodo", "totalRegistros", "dados", "variacao", "derivacao"]
     }
   }
 ];
@@ -2976,7 +3080,7 @@ async function despachar(
       return handleSerieValores(
         args as {
           codigo: number; dataInicial?: string; dataFinal?: string;
-          frequencia?: FrequenciaAlvo; agregacao?: Agregacao;
+          frequencia?: FrequenciaAlvo; agregacao?: Agregacao; limite?: number; pagina?: number;
         },
         timeoutMs, maxRetries
       );
@@ -2990,7 +3094,7 @@ async function despachar(
     case "bcb_series_populares":
       return handleSeriesPopulares(args as { categoria?: string });
     case "bcb_buscar_serie":
-      return handleBuscarSerie(args as { termo: string; limite?: number }, timeoutMs, maxRetries);
+      return handleBuscarSerie(args as { termo: string; limite?: number; pagina?: number }, timeoutMs, maxRetries);
     case "bcb_indicadores_atuais":
       return handleIndicadoresAtuais({} as Record<string, never>, timeoutMs, maxRetries);
     case "bcb_variacao":
@@ -3017,7 +3121,7 @@ async function despachar(
         args as {
           codigo: number; dataInicial: string; dataFinal: string;
           indice?: string; mesBase?: string;
-          frequencia?: FrequenciaAlvo; agregacao?: Agregacao;
+          frequencia?: FrequenciaAlvo; agregacao?: Agregacao; limite?: number; pagina?: number;
         },
         timeoutMs, maxRetries
       );
