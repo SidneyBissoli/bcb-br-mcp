@@ -16,10 +16,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { dispatchTool, TOOL_DEFINITIONS, vintageDeObservacoes, type ToolResult } from "./tools.js";
+import { dispatchTool, dispatchToolMedido, TOOL_DEFINITIONS, vintageDeObservacoes, type ToolResult } from "./tools.js";
 import { _resetCatalogo, _seedCatalogo, CATALOGO_TTL_MS } from "./catalog.js";
 import { _resetDeepResearch } from "./deep-research.js";
-import { CONCISE_BLOCK_JSON_SCHEMA, createProvenanceContext, renderConcise } from "@sbissoli/mcp-provenance";
+import { CONCISE_BLOCK_JSON_SCHEMA, createProvenanceContext, renderConcise, renderDetailed } from "@sbissoli/mcp-provenance";
 import { withCall } from "@sbissoli/mcp-upstream/als";
 import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/server/validators/cf-worker";
 import { conectarComoCliente } from "@sbissoli/mcp-surface/cliente";
@@ -426,36 +426,44 @@ describe("data_vintage sai de dado já em mãos, sem requisição a mais", () =>
   });
 });
 
-// ==================== diagnóstico de origem (contrato v1.1) ====================
+// ==================== medição de obtenção (contrato 2.0: só telemetria) ====================
 
 /**
- * `retrieval` é medição REAL do coletor da chamada (`@sbissoli/mcp-upstream`,
- * desde a 1.15.0) — quantas idas, quantas tentativas, quais anomalias — e sai
- * `null` quando não há o que medir. Um `{requests: 1, attempts: 1}` inventado
- * seria a mentira que este gate existe para pegar: "não sei" não é "foi limpo".
+ * A medição de obtenção (`call.retrieval()` do coletor, `@sbissoli/mcp-upstream`,
+ * desde a 1.15.0) continua REAL — quantas idas, quantas tentativas, quais
+ * anomalias — e sai `null` quando não há o que medir. Desde a 2.1.0 (contrato
+ * 2.0, tempo 2) ela não vai mais à resposta: o bloco não carrega `retrieval`, em
+ * nenhum caso, e a medição viaja ao lado do resultado (`dispatchToolMedido`) para
+ * a telemetria (`blob11`/`double4`/`double5`, `worker/tests/obtencao.test.ts`).
+ * Um `{requests: 1, attempts: 1}` inventado seria a mentira que este gate existe
+ * para pegar: "não sei" não é "foi limpo".
  */
-describe("retrieval é medição real do coletor, nunca inventada", () => {
+describe("medição de obtenção: real no coletor, fora da resposta (contrato 2.0)", () => {
   const json = (body: unknown) =>
     new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-  it("ida limpa: 1 request, 1 attempt, sem anomalia — e o bloco diz estável", async () => {
+  /** Nenhum bloco, nem o `_meta`, nem o texto carrega `retrieval`. */
+  function semRetrievalNaResposta(r: ToolResult): void {
+    for (const b of blocos(r)) expect(b).not.toHaveProperty("retrieval");
+    expect(JSON.stringify(r._meta ?? {})).not.toContain("retrieval");
+    for (const c of r.content) expect(String((c as { text?: string }).text ?? "")).not.toContain("retrieval");
+  }
+
+  it("ida limpa: 1 request, 1 attempt, sem anomalia — e nada disso na resposta", async () => {
     mockFetch([["bcdata.sgs.433", OBS_MENSAL]]);
-    const r = await call("bcb_serie_ultimos", { codigo: 433, quantidade: 3 });
-    expect(bloco(r).retrieval).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
+    const { result, retrieval } = await dispatchToolMedido("bcb_serie_ultimos", { codigo: 433, quantidade: 3 }, 5000, 1);
+    expect(retrieval).toEqual({ requests: 1, attempts: 1, anomalies: [] });
+    semRetrievalNaResposta(result);
   });
 
-  it("503 superado na repetição sai CONTADO: attempts 2, anomalia http_5xx, instável", async () => {
+  it("503 superado na repetição sai CONTADO na medição: attempts 2, anomalia http_5xx", async () => {
     let n = 0;
     global.fetch = vi.fn(async () => (++n === 1 ? new Response("", { status: 503 }) : json(OBS_MENSAL))) as unknown as typeof fetch;
 
-    const r = await dispatchTool("bcb_serie_ultimos", { codigo: 433, quantidade: 3 }, 5000, 3);
+    const { result, retrieval } = await dispatchToolMedido("bcb_serie_ultimos", { codigo: 433, quantidade: 3 }, 5000, 3);
 
-    expect(bloco(r).retrieval).toEqual({
-      requests: 1,
-      attempts: 2,
-      anomalies: [{ kind: "http_5xx", count: 1 }],
-      unstable: true
-    });
+    expect(retrieval).toEqual({ requests: 1, attempts: 2, anomalies: [{ kind: "http_5xx", count: 1 }] });
+    semRetrievalNaResposta(result);
   }, 10_000);
 
   it("resposta fatiada conta CADA ida: requests = requisições que compuseram a resposta", async () => {
@@ -474,23 +482,26 @@ describe("retrieval é medição real do coletor, nunca inventada", () => {
       return json(diarias);
     }) as unknown as typeof fetch;
 
-    const r = await call("bcb_serie_valores", { codigo: 1, dataInicial: "01/01/2005", dataFinal: "01/01/2025" });
-    const ret = bloco(r).retrieval as { requests: number; attempts: number; anomalies: unknown[]; unstable: boolean };
+    const { result, retrieval } = await dispatchToolMedido(
+      "bcb_serie_valores",
+      { codigo: 1, dataInicial: "01/01/2005", dataFinal: "01/01/2025" },
+      5000,
+      1
+    );
 
-    expect(ret.requests).toBe(requisicoes);
-    expect(ret.attempts).toBe(requisicoes);
+    expect(retrieval!.requests).toBe(requisicoes);
+    expect(retrieval!.attempts).toBe(requisicoes);
     // A sonda que falhou com 500 e o 406 que disparou o fatiamento são anomalias
-    // SUPERADAS (por outra fatia), e o bloco tem de dizer as duas: a resposta
-    // foi composta porque a primeira ida foi recusada — engolir isso seria
-    // vender como limpa uma obtenção que não foi. Ordem canônica do vocabulário.
-    expect(ret.anomalies).toEqual([
+    // SUPERADAS (por outra fatia), e a medição tem de dizer as duas. Ordem
+    // canônica do vocabulário.
+    expect(retrieval!.anomalies).toEqual([
       { kind: "http_4xx", count: 1 },
       { kind: "http_5xx", count: 1 }
     ]);
-    expect(ret.unstable).toBe(true);
+    semRetrievalNaResposta(result);
   });
 
-  it("servido só do cache do índice: retrieval null — 'não medido', não 'limpo'", async () => {
+  it("servido só do cache do índice: medição null — 'não medido', não 'limpo'", async () => {
     _seedCatalogo({
       entradas: [{ codigo: 433, slug: "433-ipca-variacao-mensal" }],
       obtidoEm: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
@@ -499,30 +510,23 @@ describe("retrieval é medição real do coletor, nunca inventada", () => {
     });
     mockFetch([]);
 
-    const r = await call("bcb_buscar_serie", { termo: "ipca" });
-    const doPortal = blocos(r).find(b => String(b.source).includes("Portal"));
-    const doCatalogo = blocos(r).find(b => String(b.source).includes("catálogo curado"));
-
-    expect(doPortal).toBeDefined();
-    expect(doPortal!.retrieval).toBeNull();
-    // Fonte sem endpoint (dado do servidor) nunca tem o que medir.
-    expect(doCatalogo).toBeDefined();
-    expect(doCatalogo!.retrieval).toBeNull();
+    const { result, retrieval } = await dispatchToolMedido("bcb_buscar_serie", { termo: "ipca" }, 5000, 1);
+    expect(retrieval).toBeNull();
+    semRetrievalNaResposta(result);
   });
 
-  it("o mesmo índice buscado na REDE conta a ida, e o bloco do catálogo segue null", async () => {
+  it("o mesmo índice buscado na REDE conta a ida", async () => {
     mockFetch([["dadosabertos.bcb.gov.br", { success: true, result: ["433-ipca-variacao-mensal"] }]]);
-    const r = await call("bcb_buscar_serie", { termo: "ipca" });
-    const doPortal = blocos(r).find(b => String(b.source).includes("Portal"));
-    const doCatalogo = blocos(r).find(b => String(b.source).includes("catálogo curado"));
-    expect(doPortal!.retrieval).toEqual({ requests: 1, attempts: 1, anomalies: [], unstable: false });
-    expect(doCatalogo!.retrieval).toBeNull();
+    const { result, retrieval } = await dispatchToolMedido("bcb_buscar_serie", { termo: "ipca" }, 5000, 1);
+    expect(retrieval).toEqual({ requests: 1, attempts: 1, anomalies: [] });
+    semRetrievalNaResposta(result);
   });
 
-  it("bcb_series_populares (zero rede) passa null", async () => {
+  it("bcb_series_populares (zero rede) mede null", async () => {
     mockFetch([]);
-    const r = await call("bcb_series_populares", {});
-    for (const b of blocos(r)) expect(b.retrieval).toBeNull();
+    const { result, retrieval } = await dispatchToolMedido("bcb_series_populares", {}, 5000, 1);
+    expect(retrieval).toBeNull();
+    semRetrievalNaResposta(result);
   });
 });
 
@@ -541,13 +545,14 @@ describe("o schema do bloco vem do pacote — importado, não transcrito", () =>
   });
 
   it("todo bloco emitido tem as chaves do schema, na ordem dele, e nenhuma a mais", async () => {
-    // Na 1.3, a resposta comum do SGS ganha só `revision`: sem aviso da fonte e
+    // Desde a 1.3, a resposta comum do SGS leva `revision`: sem aviso da fonte e
     // sem cálculo, `notices` e `derived` seguem ausentes (não vazios).
     mockFetch([["bcdata.sgs.433", OBS_MENSAL]]);
     const r = await call("bcb_serie_valores", { codigo: 433 });
-    // Desde o pacote 0.5.0 o schema publicado declara `retrieval` SEM exigir (contrato
-    // 2.0 o tira do fio); este servidor ainda emite a 1.x, que o leva — tempo 1.
-    expect(Object.keys(bloco(r))).toEqual(chavesNaOrdemDoSchema([...CONCISE_BLOCK_JSON_SCHEMA.required, "retrieval", "revision"]));
+    // O schema publicado declara `retrieval` SEM exigir desde o pacote 0.5.0, e a
+    // 2.0 que este servidor emite desde a 2.1.0 não o põe no fio.
+    expect(Object.keys(bloco(r))).toEqual(chavesNaOrdemDoSchema([...CONCISE_BLOCK_JSON_SCHEMA.required, "revision"]));
+    expect(bloco(r)).not.toHaveProperty("retrieval");
     const declaradas = Object.keys(CONCISE_BLOCK_JSON_SCHEMA.properties);
     for (const chave of Object.keys(bloco(r))) expect(declaradas, chave).toContain(chave);
   });
@@ -560,8 +565,18 @@ describe("field_sources (contrato 1.2): o topo é o MAIS ANTIGO das sub-fontes",
   const NOVO = new Date("2026-10-08T15:00:00Z");
   const VELHO = new Date("2026-10-07T09:30:00Z");
 
-  it("o servidor emite a 1.3 (tempo 2 da 1.3), lida do contexto e não de literal", () => {
-    expect(provenanceContext.contractVersion).toBe("1.3");
+  it("o servidor emite a 2.0 (tempo 2 da 2.0), lida do contexto e não de literal", () => {
+    expect(provenanceContext.contractVersion).toBe("2.0");
+    // O `concise` (o modo do servidor) não carrega `contract_version`; o canônico
+    // carrega, e o `detailed` o emite — sem `retrieval`, mesmo com a medição passada.
+    const p = withCall(upstreamBcb(), call => {
+      call.recordCache("https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json", new Date());
+      return provenienciaBcb({ fonte: "SGS", url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json" });
+    });
+    expect(p.contract_version).toBe(provenanceContext.contractVersion);
+    const detalhado = renderDetailed(p) as unknown as Record<string, unknown>;
+    expect(detalhado.contract_version).toBe("2.0");
+    expect(detalhado).not.toHaveProperty("retrieval");
   });
 
   it("cada sub-fonte traz o instante DELA, e o topo é o mais antigo", () => {
@@ -631,7 +646,6 @@ describe("field_sources (contrato 1.2): o topo é o MAIS ANTIGO das sub-fontes",
     expect(Object.keys(b)).toEqual(
       chavesNaOrdemDoSchema([
         ...CONCISE_BLOCK_JSON_SCHEMA.required,
-        "retrieval",
         "field_sources",
         "derived",
         "derivation_note",

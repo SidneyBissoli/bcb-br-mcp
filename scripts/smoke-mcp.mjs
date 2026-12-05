@@ -650,7 +650,9 @@ try {
     // Emenda sem duplicata: nenhuma data repetida entre fatias.
     const datas = (longaOut?.dados ?? []).map(d => d.data);
     await check("  → as fatias foram fundidas sem data repetida", new Set(datas).size === datas.length);
-    await check("  → ~250 observações por ano de série diária", datas.length > 3000 && datas.length < 4200, `${datas.length} obs`);
+    // Desde a 1.20.0 `dados` vem em páginas: a contagem da janela inteira é `totalRegistros`.
+    const total = longaOut?.totalRegistros;
+    await check("  → ~250 observações por ano de série diária", total > 3000 && total < 4200, `${total} obs`);
   }
 
   // Teto de 20 do endpoint nativo: 60 pontos só sai por janela de datas.

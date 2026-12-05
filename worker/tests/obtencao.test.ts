@@ -7,8 +7,9 @@
  * DEPOIS que o escopo do coletor fechou; se a ponte quebrar, a linha sai com
  * "", 0, 0 e estes casos acusam.
  *
- * Tempo 1 do contrato de proveniência 2.0: o `retrieval` CONTINUA no
- * `structuredContent` — a telemetria é um canal a mais, não uma troca.
+ * Tempo 2 do contrato de proveniência 2.0 (desde a 2.1.0): a medição sai da
+ * resposta — nem `structuredContent`, nem `content`, nem `_meta` carregam
+ * `retrieval` — e fica SÓ na telemetria, com os mesmos números de antes.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,10 +61,12 @@ describe("obtenção na linha da chamada de tool", () => {
   it("chamada que foi à origem grava a medição REAL: anomalia em blob11, idas e tentativas em double4/double5", async () => {
     // A 1ª tentativa de cada URL falha com 503; a repetição traz o dado.
     const vistas = new Set<string>();
+    let tentativas = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input instanceof Request ? input.url : input);
+        tentativas++;
         if (!vistas.has(url)) {
           vistas.add(url);
           return new Response("indisponível", { status: 503 });
@@ -77,21 +80,24 @@ describe("obtenção na linha da chamada de tool", () => {
     await Promise.resolve();
     expect(r.isError).not.toBe(true);
 
-    // (c) o fio não mudou: o bloco ainda carrega o `retrieval` (contrato 1.x).
-    const prov = (r.structuredContent as { provenance: { retrieval: Record<string, unknown> | null } }).provenance;
-    expect(prov.retrieval).not.toBeNull();
-    const retrieval = prov.retrieval as { requests: number; attempts: number; anomalies: Array<{ kind: string; count: number }> };
-    expect(retrieval.attempts).toBeGreaterThan(retrieval.requests);
+    // (c) o fio mudou: nenhum canal da resposta carrega o `retrieval` (contrato 2.0).
+    const prov = (r.structuredContent as { provenance: Record<string, unknown> }).provenance;
+    expect(prov).not.toHaveProperty("retrieval");
+    expect(JSON.stringify(r.structuredContent)).not.toContain("retrieval");
+    expect(JSON.stringify(r.content)).not.toContain("retrieval");
+    expect(JSON.stringify(r._meta ?? {})).not.toContain("retrieval");
 
-    // (a) a linha de telemetria carrega a MESMA medição que o bloco.
+    // (a) a linha de telemetria carrega a medição REAL: idas = URLs distintas,
+    // tentativas = chamadas ao fetch, um 503 superado por ida.
+    const idas = vistas.size;
+    expect(tentativas).toBeGreaterThan(idas);
     expect(points).toHaveLength(1);
     const p = points[0]!;
     expect(p.blobs?.[0]).toBe("bcb_serie_ultimos");
     expect(p.blobs?.[1]).toBe("ok");
     expect(p.blobs).toHaveLength(11);
-    expect(p.blobs?.[10]).toBe(retrieval.anomalies.map((a) => `${a.kind}:${a.count}`).join(","));
-    expect(p.blobs?.[10]).toMatch(/^http_5xx:\d+$/);
-    expect(p.doubles).toEqual([0, 0, 0, retrieval.requests, retrieval.attempts]);
+    expect(p.blobs?.[10]).toBe(`http_5xx:${idas}`);
+    expect(p.doubles).toEqual([0, 0, 0, idas, tentativas]);
     expect(p.doubles?.[3]).toBeGreaterThan(0);
     await client.close();
   });
