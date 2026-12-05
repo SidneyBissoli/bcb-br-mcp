@@ -305,8 +305,11 @@ export const FIXTURES: EvalFixture[] = [
   {
     id: "ctrl-07",
     query: "Quanto vale hoje, em reais de agora, um salário de R$ 3.000 de 2010?",
-    expectedTools: ["bcb_deflacionar"],
-    note: "Controle de deflação."
+    expectedTools: ["bcb_variacao"],
+    note:
+      "Quantia AVULSA, não série: bcb_deflacionar exige o código de uma série nominal do SGS. O fator é o " +
+      "IPCA acumulado no período, que bcb_variacao encadeia (433). Os controles de deflação de série são os " +
+      "que pedem a série (\"descontando a inflação\", série 1619)."
   },
 
   // ── Deep Research (contrato do ChatGPT): documentos do acervo, não dados ──
