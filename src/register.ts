@@ -56,11 +56,12 @@ import {
   TOOL_DEFINITIONS,
   RESOURCE_DEFINITIONS,
   PROMPT_DEFINITIONS,
-  dispatchTool,
+  dispatchToolMedido,
   erroResult,
   CONFIG,
   type ToolResult
 } from "./tools.js";
+import type { RetrievalInput } from "@sbissoli/mcp-provenance";
 
 /** Accepts every value — used for output schemas only (see module docstring). */
 const permissiveValidator: jsonSchemaValidator = {
@@ -98,6 +99,13 @@ function passthroughSchema(schema: unknown): StandardSchemaWithJSON {
 export interface FormaDaChamada {
   params: string;
   classe: string;
+  /**
+   * A medição de obtenção da chamada (idas, tentativas, anomalias), lida dentro
+   * do escopo do coletor pelo `dispatchToolMedido`; `null`/ausente quando a
+   * chamada não foi à origem. Vai só à telemetria (contrato de proveniência 2.0),
+   * nunca à resposta.
+   */
+  obtencao?: RetrievalInput | null;
 }
 
 export type ToolUsageRecorder = (
@@ -137,13 +145,13 @@ export function registerAll(server: McpServer, options: RegisterOptions = {}): v
       },
       async (args: unknown): Promise<ToolResult> => {
         try {
-          const result = await dispatchTool(
+          const { result, retrieval } = await dispatchToolMedido(
             tool.name,
             (args ?? {}) as Record<string, unknown>,
             config.TIMEOUT_MS,
             config.MAX_RETRIES
           );
-          const forma = { params: paramNames(args), classe: "" };
+          const forma: FormaDaChamada = { params: paramNames(args), classe: "", obtencao: retrieval };
           record?.("tool_call", tool.name, forma);
           if (result.isError === true) {
             // A classe que o handler anexou pelo TIPO da exceção vence a frase;

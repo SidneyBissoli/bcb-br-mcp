@@ -11,8 +11,20 @@
  *   cache (não medida neste worker — vazio) | blob4 = "self"/"" | blob5 = país
  *   | blob6 = organização do AS | blob7 = classe do erro | blob8 = NOMES dos
  *   parâmetros | blob9 = sessão (id emitido no initialize) |
- *   blob10 = cliente (clientInfo.name, só na linha do initialize) | double1 =
- *   flag de erro.
+ *   blob10 = cliente (clientInfo.name, só na linha do initialize) |
+ *   blob11 = anomalias de obtenção superadas ("http_5xx:2,timeout:1"; "" sem
+ *   anomalia ou sem ida à origem) | double1 = flag de erro | double2, double3 =
+ *   0 (cache/tamanho — não medidos neste worker, gravados como 0 para as
+ *   posições fixas) | double4 = idas distintas à origem | double5 = tentativas
+ *   somadas, repetições incluídas.
+ *
+ * blob11/double4/double5 (desde a 2.0.0) são as posições FIXAS do portfólio
+ * para a dificuldade de obtenção (`colunasDeObtencao` do
+ * `@sbissoli/mcp-telemetry`): pelo contrato de proveniência 2.0 ela é do
+ * construtor, não do usuário. A medição é a da chamada DAQUELA tool, lida pelo
+ * `dispatchToolMedido` (src/tools.ts) ainda dentro do `withCall` e trazida
+ * até aqui na `FormaDaChamada`. Chamada que não foi à origem (catálogo curado,
+ * cache) e as linhas de PROTOCOLO gravam "", 0, 0 — "não medido", nunca 1/1.
  *
  * Privacidade: nome da tool, desfecho, contexto de rede agregável e, desde
  * 2026-09-10, a FORMA da chamada — nomes de parâmetro (que são o esquema
@@ -34,8 +46,9 @@
  * entra no caminho crítico; qualquer falha é engolida.
  */
 
+import { colunasDeObtencao } from "@sbissoli/mcp-telemetry";
 import { resolveDesfecho, type Desfecho } from "./envelope.js";
-import type { RecordUsage } from "./usage-core.js";
+import type { FormaDaChamada, RecordUsage } from "./usage-core.js";
 
 /** Header que os clientes MCP do dono enviam (valor = secret SELF_MARKER). */
 export const SELF_HEADER = "x-mcp-self";
@@ -101,15 +114,15 @@ export function withAnalytics(
 ): RecordUsage {
   if (!analytics) return record;
 
-  let pending: { name: string; params: string } | null = null;
+  let pending: { name: string; params: string; obtencao: FormaDaChamada["obtencao"] } | null = null;
   const anota = (name: string) => {
     if (gravados) gravados.set(name, (gravados.get(name) ?? 0) + 1);
   };
   const flushOk = () => {
     if (pending !== null) {
-      const { name, params } = pending;
+      const { name, params, obtencao } = pending;
       pending = null;
-      writeToolCall(analytics, name, false, tag, "", params);
+      writeToolCall(analytics, name, false, tag, "", params, "", obtencao);
       anota(name);
     }
   };
@@ -117,12 +130,13 @@ export function withAnalytics(
   return (kind, name, forma) => {
     if (kind === "tool_call" && name) {
       flushOk(); // segurança: nunca deve haver pendente aqui (par é atômico)
-      pending = { name, params: forma?.params ?? "" };
+      pending = { name, params: forma?.params ?? "", obtencao: forma?.obtencao ?? null };
       queueMicrotask(flushOk); // nenhum tool_error síncrono seguiu → foi "ok"
     } else if (kind === "tool_error" && name && pending !== null && pending.name === name) {
       const params = forma?.params || pending.params;
+      const obtencao = forma?.obtencao ?? pending.obtencao;
       pending = null;
-      writeToolCall(analytics, name, true, tag, forma?.classe ?? "", params);
+      writeToolCall(analytics, name, true, tag, forma?.classe ?? "", params, "", obtencao);
       anota(name);
     }
     record(kind, name, forma);
@@ -137,8 +151,10 @@ function writeToolCall(
   errorClass = "",
   params = "",
   cliente = "",
+  obtencao: FormaDaChamada["obtencao"] = null,
 ): void {
   try {
+    const o = colunasDeObtencao(obtencao);
     analytics.writeDataPoint({
       // Índice de baixa cardinalidade → GROUP BY barato no SQL do AE.
       indexes: [name],
@@ -153,8 +169,9 @@ function writeToolCall(
         params,
         tag.sessao,
         cliente,
+        o.anomalias,
       ],
-      doubles: [isError ? 1 : 0],
+      doubles: [isError ? 1 : 0, 0, 0, o.idas, o.tentativas],
     });
   } catch {
     // Falha de telemetria nunca quebra nem atrasa a resposta de uma tool.

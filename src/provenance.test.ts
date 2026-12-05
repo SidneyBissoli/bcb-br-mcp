@@ -526,6 +526,12 @@ describe("retrieval é medição real do coletor, nunca inventada", () => {
   });
 });
 
+/** As chaves pedidas, na ordem em que o schema do pacote as declara. */
+function chavesNaOrdemDoSchema(chaves: readonly string[]): string[] {
+  const pedidas = new Set(chaves);
+  return Object.keys(CONCISE_BLOCK_JSON_SCHEMA.properties).filter(k => pedidas.has(k));
+}
+
 describe("o schema do bloco vem do pacote — importado, não transcrito", () => {
   // O achado de 26/09/2026: a transcrição à mão, fechada pelo `sealDeep`, fazia o
   // SDK recusar TODA chamada quando o contrato ganhou a chave `retrieval`.
@@ -539,7 +545,9 @@ describe("o schema do bloco vem do pacote — importado, não transcrito", () =>
     // sem cálculo, `notices` e `derived` seguem ausentes (não vazios).
     mockFetch([["bcdata.sgs.433", OBS_MENSAL]]);
     const r = await call("bcb_serie_valores", { codigo: 433 });
-    expect(Object.keys(bloco(r))).toEqual([...CONCISE_BLOCK_JSON_SCHEMA.required, "revision"]);
+    // Desde o pacote 0.5.0 o schema publicado declara `retrieval` SEM exigir (contrato
+    // 2.0 o tira do fio); este servidor ainda emite a 1.x, que o leva — tempo 1.
+    expect(Object.keys(bloco(r))).toEqual(chavesNaOrdemDoSchema([...CONCISE_BLOCK_JSON_SCHEMA.required, "retrieval", "revision"]));
     const declaradas = Object.keys(CONCISE_BLOCK_JSON_SCHEMA.properties);
     for (const chave of Object.keys(bloco(r))) expect(declaradas, chave).toContain(chave);
   });
@@ -620,13 +628,16 @@ describe("field_sources (contrato 1.2): o topo é o MAIS ANTIGO das sub-fontes",
       expect(f.served_from_cache).toBe(false);
       expect(Date.parse(String(b.retrieved_at))).toBeLessThanOrEqual(Date.parse(String(f.retrieved_at)));
     }
-    expect(Object.keys(b)).toEqual([
-      ...CONCISE_BLOCK_JSON_SCHEMA.required,
-      "field_sources",
-      "derived",
-      "derivation_note",
-      "revision"
-    ]);
+    expect(Object.keys(b)).toEqual(
+      chavesNaOrdemDoSchema([
+        ...CONCISE_BLOCK_JSON_SCHEMA.required,
+        "retrieval",
+        "field_sources",
+        "derived",
+        "derivation_note",
+        "revision"
+      ])
+    );
   });
 
   it("bcb_focus_referencias: cada escopo casa com a URL que ele mesmo buscou", async () => {

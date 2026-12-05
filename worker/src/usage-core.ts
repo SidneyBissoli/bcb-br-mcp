@@ -27,6 +27,8 @@ export interface UsageEvent {
 export interface FormaDaChamada {
   params: string;
   classe: string;
+  /** Medição de obtenção da chamada (só telemetria; ver src/analytics.ts). */
+  obtencao?: { requests: number; attempts: number; anomalies?: ReadonlyArray<{ kind: string; count: number }> } | null;
 }
 
 export type RecordUsage = (kind: UsageKind, name?: string, forma?: FormaDaChamada) => void;
