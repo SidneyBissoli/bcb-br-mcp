@@ -10,7 +10,8 @@
  *  - `provenienciaBcb(...)`, o construtor por chamada, que puxa do coletor
  *    aberto no `dispatchTool` (`@sbissoli/mcp-upstream`, via `shared.ts`) o
  *    instante REAL da extração e, desde a 1.15.0, o `retrieval` — a contagem
- *    real de idas, tentativas e anomalias desta chamada (diagnóstico de origem).
+ *    real de idas, tentativas e anomalias desta chamada. Desde a 2.1.0
+ *    (contrato 2.0) essa medição não sai na resposta: vai só à telemetria.
  *
  * ## Por que o registro NÃO é "uma entrada por API"
  *
@@ -62,8 +63,12 @@ import {
  * Contexto único do servidor: namespace de `_meta`, idioma, fuso, modo e a
  * versão do contrato que o servidor EMITE.
  *
- * Emite a 1.3 desde o tempo 2 dela (o schema importado a aceitava desde a
- * 1.18.0, de 08/10/2026): o `concise` passa a levar `revision` sempre (vem de
+ * Emite a 2.0 desde a 2.1.0 (tempo 2 do contrato; o schema importado declarava
+ * `retrieval` opcional desde a 2.0.0, tempo 1): a resposta leva só
+ * PROVENIÊNCIA — `retrieval` sai do `concise`, do `detailed` e do `_meta`. O
+ * servidor continua medindo (`call.retrieval()`) e passando a medição à lib,
+ * que a ignora no fio; a mesma medição vai à telemetria (`register.ts`,
+ * colunas de obtenção). Da 1.3 segue valendo: o `concise` leva `revision` sempre (vem de
  * `FONTES_BCB[*].revisao`), `notices` quando a fonte tem aviso (PTAX, paridade,
  * catálogo curado) e `derived` + `derivation_note` quando o servidor calculou —
  * ausentes, e não vazios, quando não há o que dizer. Da 1.2 segue valendo o
@@ -76,7 +81,7 @@ export const provenanceContext = createProvenanceContext({
   locale: "pt-BR",
   timezone: { offset: "-03:00", label: "horário de Brasília" },
   defaultMode: "concise",
-  contractVersion: "1.3"
+  contractVersion: "2.0"
 });
 
 /** Envelope canônico v1.0 (pós-validação). */
@@ -311,7 +316,8 @@ export interface OpcoesProveniencia {
  * TUDO veio de cache (`bcb/docs/07`, S1 e S4). Sem coletor aberto — chamada
  * direta em teste — degrada para o instante da chamada, nunca quebra.
  *
- * `retrieval` (contrato v1.1) é a contagem REAL de idas, tentativas e anomalias
+ * `retrieval` (entrada da lib; fora do fio desde o contrato 2.0, que o ignora —
+ * a medição vai à telemetria) é a contagem REAL de idas, tentativas e anomalias
  * da chamada, medida pelo próprio coletor (`@sbissoli/mcp-upstream`), e sai
  * `null` quando não há o que medir: fonte sem endpoint (o catálogo curado é
  * dado do servidor), resposta servida só de cache, ou coletor não aberto. Nunca

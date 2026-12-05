@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-04
+
+Tempo 2 do contrato de proveniência: **liga o contrato 2.0**. A medição de obtenção (idas à origem,
+tentativas, anomalias superadas — o `retrieval`) **sai da resposta e fica só na telemetria**, pela decisão
+de 04/12/2026: a resposta ao usuário leva proveniência; a dificuldade de obtenção é de quem mantém o
+servidor. Minor porque a chave removida já era declarada opcional no schema desde a 2.0.0 (tempo 1).
+
+### Changed
+
+- **`contractVersion` emitido: `"1.3"` → `"2.0"`** (`src/provenance.ts`). O bloco de proveniência deixa de
+  carregar `retrieval` em `structuredContent`, no texto (que é o mesmo payload em JSON) e no `_meta`;
+  as demais chaves não mudam. O servidor continua medindo cada chamada, e a mesma medição segue indo à
+  linha da chamada no Analytics Engine (`blob11`/`double4`/`double5`), sem mudança.
+- **Testes:** `src/provenance.test.ts` passa a provar a medição pelo `dispatchToolMedido` (o que vai à
+  telemetria) e a AUSÊNCIA de `retrieval` em todo canal da resposta; `worker/tests/obtencao.test.ts` confere,
+  de ponta a ponta, resposta sem `retrieval` e telemetria com as idas e tentativas contadas no próprio mock.
+
 ## [2.0.0] - 2026-12-04
 
 **Major porque o schema do bloco de proveniência deixou de GARANTIR `retrieval`** (preparação do contrato

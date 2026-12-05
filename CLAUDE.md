@@ -158,7 +158,10 @@ fato por trás (medições em `bcb/docs/07`):
   afirmar uma extração que não aconteceu. Regra de agregação: instante mais
   ANTIGO entre os acessos; `served_from_cache` só quando TUDO veio de cache. A
   serialização do contrato trunca no segundo.
-- **`retrieval` é medição REAL, nunca inventada**: o mesmo coletor conta
+- **`retrieval` é medição REAL, nunca inventada — e desde a 2.1.0 (contrato 2.0)
+  NÃO sai na resposta**: vai só à telemetria (`dispatchToolMedido` →
+  `FormaDaChamada.obtencao` → `blob11`/`double4`/`double5`; gates em
+  `src/provenance.test.ts` e `worker/tests/obtencao.test.ts`). O mesmo coletor conta
   idas, tentativas e anomalias da chamada — TODA tentativa falha conta, superada
   ou final (o 406 que dispara o fatiamento também) — e a lib deriva `unstable`.
   Sai `null` onde não há o que medir: catálogo curado (dado do servidor),
