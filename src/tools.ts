@@ -2076,8 +2076,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
 // surface: `src/register.ts` hands them to the SDK verbatim (via
 // `fromJsonSchema` + a permissive validator) for both stdio and the Worker.
 // Before, stdio derived its schemas from Zod and the Worker used this list,
-// so the two transports advertised different contracts — see
-// `baselines/README.md`. Zod stays as the runtime validator inside handlers
+// so the two transports advertised different contracts. Zod stays as the runtime validator inside handlers
 // (that is what produces the pedagogical error results); it is no longer the
 // source of the published schema.
 

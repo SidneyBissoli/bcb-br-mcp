@@ -9,8 +9,7 @@
  *   JSON-RPC protocol and served the JSON Schemas from `TOOL_DEFINITIONS`.
  *   They had drifted apart (the HTTP contract lacked `minItems`/`maxItems`,
  *   `default`, `minimum`/`maximum` and `additionalProperties`; resources were
- *   published under different names). `baselines/README.md` records the
- *   measured divergence. Both transports now read this module.
+ *   published under different names). Both transports now read this module.
  *
  * - The advertised JSON Schemas are the exact objects in `TOOL_DEFINITIONS`,
  *   passed through `fromJsonSchema` so `tools/list` publishes them verbatim

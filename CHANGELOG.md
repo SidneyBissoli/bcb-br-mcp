@@ -602,7 +602,7 @@ afirmado por teste, não por disciplina (`surface.lock.json`).
   (`scripts/surface-lock.mjs --verificar`); o `publish.yml` roda os testes
   antes do npm. `scripts/replay-surface.mjs` refaz o histórico: cada versão
   publicada no npm contra a anterior e o ar contra a versão que o `/status`
-  declara (`baselines/replay-*.md`). Proposta de um leitor (dev.to, 3g5m4 e
+  declara (`docs/replay-superficie-*.md`). Proposta de um leitor (dev.to, 3g5m4 e
   3g607).
 - **A trava passou a morar no pacote comum `@sbissoli/mcp-surface`**, extraído
   deste molde para os sete servidores (`src/surface.ts`, `src/surface-lock.ts`

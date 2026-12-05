@@ -3,7 +3,7 @@ name: CI
 # Gate de merge. Antes da fundação da fase bcb este repo não tinha suíte de
 # testes nem workflow de CI — só o publish. A suíte que este workflow roda é a
 # rede de caracterização (baseline pré-migração das 8 tools) mais os testes de
-# fidelidade do registro; ver baselines/README.md.
+# fidelidade do registro.
 
 on:
   push:

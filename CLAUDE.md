@@ -36,7 +36,7 @@ npm run typecheck      # tsc --noEmit (inclui os testes — o build os exclui)
 npm run smoke          # smoke contra o worker hospedado
 node scripts/smoke-mcp.mjs --stdio        # o mesmo smoke sobre dist/index.js local
 node scripts/smoke-mcp.mjs --sonda        # só pergunta às APIs do BCB se estão servindo (sai 0/2) — para ler um deploy vermelho
-node scripts/dump-surface.mjs --stdio     # dump normalizado da superfície (ver baselines/)
+node scripts/dump-surface.mjs --stdio     # dump normalizado da superfície (alimenta o manifest:lhm)
 npx tsx src/evals/run.ts                  # eval de seleção com MODELO REAL — CUSTA DINHEIRO
 ```
 
@@ -122,8 +122,7 @@ superfícies independentes — o stdio derivava schemas do zod e o worker
 reimplementava o JSON-RPC à mão com sua própria cópia dos schemas. Elas tinham
 divergido de verdade (contrato HTTP sem `minItems`/`maxItems`, sem `default`,
 sem `additionalProperties`; resources publicados com nomes diferentes;
-descrições de tool 12× menores em produção). A medição está em
-`baselines/README.md` — leia antes de mexer na superfície.
+descrições de tool 12× menores em produção).
 
 **Proveniência (contrato do portfólio, desde o D4; `retrieval` desde a
 1.15.0).** A versão EMITIDA é a do `contractVersion` do contexto em
@@ -306,7 +305,7 @@ superfície nova sob a versão antiga; o sha também denuncia edição à mão. 
 `deploy-worker.yml` roda as duas suítes antes do wrangler e, depois do deploy,
 `npx mcp-surface verificar <endpoint>` prova que o NO AR é o travado, e
 `npx mcp-surface replay --url <endpoint>` refaz o histórico de todas as versões
-publicadas (relatório em `baselines/replay-*.md`). **Desde a 1.16.2 a impressão
+publicadas (relatório em `docs/replay-superficie-*.md`). **Desde a 1.16.2 a impressão
 digital vai também no `server.json`** (`_meta` publisher-provided, forma
 `mcp-surface/1`), e o MCP Registry a publica com a versão para o CLIENTE conferir:
 o `surface:lock` a grava (`mcp-surface registro --tool bcb_series_populares`), o
@@ -317,18 +316,11 @@ servidores usam a mesma regra. Uma atualização do SDK que
 mexa nas capabilities também acende a trava — de propósito: o cliente vê outra
 superfície.
 
-## Baselines de superfície
+## Registro da superfície
 
-`baselines/` guarda dumps normalizados de `tools/list` + resources + prompts.
-Depois de qualquer mudança que possa mexer na superfície:
-
-```bash
-npm run build && node scripts/dump-surface.mjs --stdio > depois.json
-# baseline vigente: baselines/surface-stdio-1.16.0.json (17 tools) — o smoke deriva a contagem do surface-stdio-<versão>.json mais recente
-# baseline da fundação: baselines/surface-stdio-after-fundacao.json (8 tools)
-```
-
-Toda diferença precisa ser deliberada e listada no CHANGELOG.
+A superfície se registra só na trava (`surface.lock.json`, `npm run
+surface:lock`), conferida contra o ar no deploy; o smoke tira dela o que
+esperar. Toda diferença precisa ser deliberada e listada no CHANGELOG.
 
 ## Convenções
 
@@ -345,8 +337,8 @@ Toda diferença precisa ser deliberada e listada no CHANGELOG.
   superfície) · worker (build da raiz + typecheck + testes) · npm audit.
 - `deploy-worker.yml` — deploy contínuo em push para `main` nos caminhos do
   worker: testes da raiz e do worker ANTES do wrangler (teste vermelho = sem
-  deploy), smoke de produção e conferência do endpoint contra o
-  `surface.lock.json` ao final. Existe porque o deploy manual produziu
+  deploy), conferência do endpoint contra o `surface.lock.json` e, por último,
+  smoke de produção. Existe porque o deploy manual produziu
   deriva real (npm 1.3.5 × hospedado 1.3.1 por versões).
 - `publish.yml` — testes → npm (com provenance) → MCP Registry (OIDC) → GitHub release.
   Sincroniza `server.json` a partir do `package.json`.
