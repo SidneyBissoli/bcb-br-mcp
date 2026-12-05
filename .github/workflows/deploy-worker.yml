@@ -6,7 +6,7 @@ name: Deploy to Cloudflare Workers
 # resultado foi uma deriva medida: o npm estava em 1.3.5 e o endpoint hospedado
 # em 1.3.1 — servindo descrições de tool de ~100 caracteres onde o fonte já
 # tinha ~1.200 (o trabalho de descrições da v1.3.3 nunca chegou à produção).
-# Ver baselines/README.md. Deploy contínuo é a correção estrutural disso.
+# Deploy contínuo é a correção estrutural disso.
 #
 # Dois gatilhos:
 # - push em main (nos caminhos que afetam o worker): mantém o endpoint em
@@ -139,16 +139,18 @@ jobs:
             sleep "$INTERVALO"
           done
 
+      # O que subiu é o que foi travado. Os testes acima provam que o CÓDIGO bate
+      # com o surface.lock.json; isto prova que o ENDPOINT bate — superfície
+      # declarada servida sem credencial e, método a método, quem responde sem
+      # token (produção = API_KEY ausente, acesso aberto). Vem ANTES do smoke:
+      # o smoke também depende da origem (BCB), e fonte fora não pode esconder
+      # a única conferência de superfície do endpoint.
+      - if: steps.cf.outputs.ok == 'true'
+        name: Superfície no ar = surface.lock.json
+        run: npx mcp-surface verificar https://bcb.sidneybissoli.com/mcp --tool bcb_series_populares --args '{}'
+
       # Fecha o ciclo: se o deploy subir um worker quebrado, o job falha aqui e
       # não em silêncio na próxima vez que alguém abrir o endpoint.
       - if: steps.cf.outputs.ok == 'true'
         name: Smoke em produção
         run: node scripts/smoke-mcp.mjs
-
-      # O que subiu é o que foi travado. Os testes acima provam que o CÓDIGO bate
-      # com o surface.lock.json; isto prova que o ENDPOINT bate — superfície
-      # declarada servida sem credencial e, método a método, quem responde sem
-      # token (produção = API_KEY ausente, acesso aberto).
-      - if: steps.cf.outputs.ok == 'true'
-        name: Superfície no ar = surface.lock.json
-        run: npx mcp-surface verificar https://bcb.sidneybissoli.com/mcp --tool bcb_series_populares --args '{}'

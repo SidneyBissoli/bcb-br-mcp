@@ -7,7 +7,7 @@
  * Thin wrapper: the whole surface lives in src/register.ts, shared verbatim
  * with the Cloudflare Worker. Before the SDK v2 migration this file carried a
  * second, Zod-derived copy of every schema — which is how the two transports
- * drifted apart (see baselines/README.md).
+ * drifted apart.
  *
  * Author: Sidney Bissoli
  * License: MIT

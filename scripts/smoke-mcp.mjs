@@ -30,7 +30,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { criarSmoke } from "@sbissoli/mcp-live-source";
 
 /**
@@ -449,23 +449,20 @@ try {
   );
   await client.notify("notifications/initialized");
 
-  // A contagem esperada NÃO é um literal: vem do baseline de superfície mais
-  // recente com versão no nome (baselines/surface-stdio-<versão>.json). Mudou
-  // a superfície sem recapturar o baseline → o smoke fica vermelho, que é o
-  // combinado; um número pinado aqui é o que envelhece sem ninguém notar.
-  const versaoDe = nome => nome.match(/(\d+)\.(\d+)\.(\d+)/).slice(1).map(Number);
-  const baselineMaisRecente = readdirSync("baselines")
-    .filter(f => /^surface-stdio-\d+\.\d+\.\d+\.json$/.test(f))
-    .sort((a, b) => {
-      const [va, vb] = [versaoDe(a), versaoDe(b)];
-      return va[0] - vb[0] || va[1] - vb[1] || va[2] - vb[2];
-    })
-    .at(-1);
-  if (!baselineMaisRecente) throw new Error("nenhum baselines/surface-stdio-<versão>.json para derivar a contagem");
-  const toolsEsperadas = JSON.parse(readFileSync(`baselines/${baselineMaisRecente}`, "utf8")).toolCount;
+  // O esperado NÃO é literal: vem da trava da superfície (surface.lock.json,
+  // regravada por `npm run surface:lock`), o registro único do que o servidor
+  // declara. Nomes, não só a contagem: trocar uma tool por outra também é
+  // superfície diferente da travada.
+  const travada = JSON.parse(readFileSync(new URL("../surface.lock.json", import.meta.url), "utf8")).declarada;
+  const toolsTravadas = travada.conteudo.tools.map(t => t.name).sort();
 
   const tools = (await client.rpc("tools/list")).result?.tools ?? [];
-  await check(`tools/list = ${toolsEsperadas} (baseline ${baselineMaisRecente})`, tools.length === toolsEsperadas, `${tools.length} tools`);
+  const nomesServidos = tools.map(t => t.name).sort();
+  await check(
+    `tools/list = as ${toolsTravadas.length} tools da trava (surface.lock.json, ${travada.versao})`,
+    JSON.stringify(nomesServidos) === JSON.stringify(toolsTravadas),
+    `${tools.length} tools; fora da trava: [${nomesServidos.filter(n => !toolsTravadas.includes(n))}], ausentes: [${toolsTravadas.filter(n => !nomesServidos.includes(n))}]`
+  );
   // `search` e `fetch` são as únicas sem prefixo: nomes fixados pela OpenAI (contrato Deep Research).
   const DEEP_RESEARCH_TOOLS = ["search", "fetch"];
   await check(
@@ -488,10 +485,12 @@ try {
   );
 
   const resources = (await client.rpc("resources/list")).result?.resources ?? [];
-  await check("resources/list = 3", resources.length === 3, resources.map(r => r.name).join(", "));
+  const resourcesTravados = travada.conteudo.resources.length;
+  await check(`resources/list = ${resourcesTravados} (trava)`, resources.length === resourcesTravados, resources.map(r => r.name).join(", "));
 
   const prompts = (await client.rpc("prompts/list")).result?.prompts ?? [];
-  await check("prompts/list = 3", prompts.length === 3, prompts.map(p => p.name).join(", "));
+  const promptsTravados = travada.conteudo.prompts.length;
+  await check(`prompts/list = ${promptsTravados} (trava)`, prompts.length === promptsTravados, prompts.map(p => p.name).join(", "));
 
   // Chama a tool e devolve o `result` do envelope — é o que entra no `fn` de
   // cada verificação. Erro JSON-RPC (sem `result`) é o servidor recusando a

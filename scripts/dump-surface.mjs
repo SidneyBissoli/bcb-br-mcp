@@ -13,8 +13,9 @@
  *   node scripts/dump-surface.mjs --source           read TOOL_DEFINITIONS from dist/tools.js (what the
  *                                                    Worker serves verbatim, without deploying it)
  *
- * Always writes to stdout; redirect into baselines/ to keep an artefact:
- *   node scripts/dump-surface.mjs --stdio > baselines/surface-stdio-1.3.5.json
+ * Always writes to stdout. The surface is recorded only in surface.lock.json
+ * (`npm run surface:lock`); this dump feeds scripts/gen-lhm-manifest.mjs and
+ * the CI build smoke.
  *
  * Normalization: object keys sorted recursively, tools/resources/prompts sorted
  * by name/uri, server version dropped (it changes every release and would make
