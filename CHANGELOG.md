@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-04
+
+**Major porque o schema do bloco de proveniência deixou de GARANTIR `retrieval`** (preparação do contrato
+2.0): quem lê o `outputSchema` não pode mais contar com a chave. **O fio não muda** — toda resposta continua
+trazendo o `retrieval`, byte a byte como na 1.20.0; nenhuma tool, parâmetro ou campo emitido mudou.
+
+Tempo 1 do contrato de proveniência 2.0: o servidor sobe para as bibliotecas da 2.0 e continua emitindo o
+contrato de hoje — **o fio não muda**, o `retrieval` segue no bloco de toda resposta. A dificuldade de
+obtenção (idas à origem, tentativas, anomalias superadas) passa a ir também à telemetria, que é onde ela
+pertence pela decisão de 04/12/2026: é informação de quem mantém o servidor, não de quem lê a resposta.
+
+### Changed
+
+- **Dependências do contrato 2.0:** `@sbissoli/mcp-provenance` `^0.5.0` e `@sbissoli/mcp-upstream` `^0.5.3`;
+  no Worker, `@sbissoli/mcp-telemetry` `^0.2.0`. O `contractVersion` emitido NÃO muda.
+- **Superfície:** o schema publicado do bloco de proveniência passa a declarar `retrieval` sem exigi-la, e a
+  descrição do bloco deixa de citar o "diagnóstico de origem" (textos do pacote 0.5.0). É o que o contrato pede no tempo 1: um
+  conector que guardou o schema antigo segue recebendo a chave; quando o tempo 2 ligar a 2.0, nenhum schema
+  guardado a exigirá. A trava de superfície classifica a retirada do `required` como
+  quebra de contrato e exige o major; foi regravada em 2.0.0.
+
+### Added
+
+- **Telemetria da obtenção (Worker).** A linha da chamada de tool no Analytics Engine ganha as posições fixas
+  do portfólio (`colunasDeObtencao`): `blob11` = anomalias superadas (`"http_5xx:1"`), `double4` = idas
+  distintas à origem, `double5` = tentativas somadas; `double2`/`double3` gravam 0. A medição é a da própria
+  chamada, lida por `dispatchToolMedido` (`src/tools.ts`) ainda dentro do escopo do coletor e levada ao hook
+  na `FormaDaChamada` — por fora do resultado: nada disso entra em `structuredContent`, `content` ou `_meta`.
+  Chamada sem ida à origem (catálogo curado, cache) e as linhas de protocolo gravam `""`, 0, 0. Teste de ponta
+  a ponta em `worker/tests/obtencao.test.ts`.
+
 ## [1.20.0] - 2026-12-04
 
 Testes em quatro camadas, no molde do portfólio, e os defeitos que a sonda deles achou. Para quem instala pelo

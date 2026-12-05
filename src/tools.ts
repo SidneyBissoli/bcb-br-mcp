@@ -72,7 +72,8 @@ import {
   type SerieValor,
   type ToolResult
 } from "./shared.js";
-import { withCall } from "@sbissoli/mcp-upstream/als";
+import { currentCall, withCall } from "@sbissoli/mcp-upstream/als";
+import type { RetrievalInput } from "@sbissoli/mcp-provenance";
 import { classifyThrown, type ErrorClass } from "./call-shape.js";
 import {
   NOTA_DERIVACAO_DEFLACAO,
@@ -3055,7 +3056,31 @@ export async function dispatchTool(
   timeoutMs?: number,
   maxRetries?: number
 ): Promise<ToolResult> {
-  return withCall(upstreamBcb(timeoutMs, maxRetries), () => despachar(toolName, args, timeoutMs, maxRetries));
+  return (await dispatchToolMedido(toolName, args, timeoutMs, maxRetries)).result;
+}
+
+/**
+ * O mesmo despacho, devolvendo AO LADO do resultado a medição de obtenção da
+ * chamada (`call.retrieval()` do coletor: idas, tentativas e anomalias), ou
+ * `null` quando a chamada não foi à origem.
+ *
+ * Existe para a TELEMETRIA (contrato de proveniência 2.0, tempo 1): a dificuldade
+ * de obtenção é do construtor e vai à linha da chamada no Analytics Engine
+ * (`blob11`/`double4`/`double5`, `@sbissoli/mcp-telemetry`). O hook `record` do
+ * `registerAll` roda DEPOIS que o `withCall` já fechou, então a medição é lida
+ * aqui, ainda dentro do escopo, e viaja por fora do resultado — nunca entra em
+ * `structuredContent`, `content` nem `_meta`: o que o cliente recebe não muda.
+ */
+export async function dispatchToolMedido(
+  toolName: string,
+  args: Record<string, unknown>,
+  timeoutMs?: number,
+  maxRetries?: number
+): Promise<{ result: ToolResult; retrieval: RetrievalInput | null }> {
+  return withCall(upstreamBcb(timeoutMs, maxRetries), async () => {
+    const result = await despachar(toolName, args, timeoutMs, maxRetries);
+    return { result, retrieval: currentCall()?.retrieval() ?? null };
+  });
 }
 
 async function despachar(

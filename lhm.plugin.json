@@ -1,7 +1,7 @@
 {
   "identifier": "sidneybissoli-bcb-br-mcp",
   "name": "Banco Central do Brasil - MCP",
-  "version": "1.20.0",
+  "version": "2.0.0",
   "description": "MCP server for the Brazilian Central Bank (Banco Central do Brasil, BCB): SGS time series (Selic, IPCA, exchange rates, GDP and other verified indicators), Focus market expectations (Olinda API) and PTAX exchange rates, with statistics (variation, correlation, deflation) and a provenance block on every response.",
   "author": "Sidney da Silva Pereira Bissoli",
   "authorUrl": "https://github.com/SidneyBissoli",
@@ -131,7 +131,7 @@
             "description": "Um bloco por procedência que contribuiu com esta resposta (bloco de proveniência do portfólio; licenças nunca se fundem)",
             "items": {
               "additionalProperties": false,
-              "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+              "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
               "properties": {
                 "citation": {
                   "description": "Citação/atribuição pronta para uso",
@@ -227,11 +227,11 @@
                   "type": "array"
                 },
                 "retrieval": {
-                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                   "oneOf": [
                     {
                       "additionalProperties": false,
-                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                       "properties": {
                         "anomalies": {
                           "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -337,7 +337,6 @@
                 "source_url",
                 "data_vintage",
                 "retrieved_at",
-                "retrieval",
                 "citation",
                 "license"
               ],
@@ -586,7 +585,7 @@
             "description": "Um bloco por procedência que contribuiu com esta resposta (bloco de proveniência do portfólio; licenças nunca se fundem)",
             "items": {
               "additionalProperties": false,
-              "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+              "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
               "properties": {
                 "citation": {
                   "description": "Citação/atribuição pronta para uso",
@@ -682,11 +681,11 @@
                   "type": "array"
                 },
                 "retrieval": {
-                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                   "oneOf": [
                     {
                       "additionalProperties": false,
-                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                       "properties": {
                         "anomalies": {
                           "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -792,7 +791,6 @@
                 "source_url",
                 "data_vintage",
                 "retrieved_at",
-                "retrieval",
                 "citation",
                 "license"
               ],
@@ -913,7 +911,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -1009,11 +1007,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -1119,7 +1117,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -1344,7 +1341,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -1440,11 +1437,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -1550,7 +1547,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -1948,7 +1944,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -2044,11 +2040,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -2154,7 +2150,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -2564,7 +2559,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -2660,11 +2655,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -2770,7 +2765,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -3153,7 +3147,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -3249,11 +3243,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -3359,7 +3353,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -3591,7 +3584,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -3687,11 +3680,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -3797,7 +3790,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -4055,7 +4047,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -4151,11 +4143,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -4261,7 +4253,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -4367,7 +4358,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -4463,11 +4454,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -4573,7 +4564,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -4659,7 +4649,7 @@
             "description": "Um bloco por procedência que contribuiu com esta resposta (bloco de proveniência do portfólio; licenças nunca se fundem)",
             "items": {
               "additionalProperties": false,
-              "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+              "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
               "properties": {
                 "citation": {
                   "description": "Citação/atribuição pronta para uso",
@@ -4755,11 +4745,11 @@
                   "type": "array"
                 },
                 "retrieval": {
-                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                   "oneOf": [
                     {
                       "additionalProperties": false,
-                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                       "properties": {
                         "anomalies": {
                           "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -4865,7 +4855,6 @@
                 "source_url",
                 "data_vintage",
                 "retrieved_at",
-                "retrieval",
                 "citation",
                 "license"
               ],
@@ -5003,7 +4992,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -5099,11 +5088,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -5209,7 +5198,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -5487,7 +5475,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -5583,11 +5571,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -5693,7 +5681,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -5808,7 +5795,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -5904,11 +5891,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -6014,7 +6001,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -6341,7 +6327,7 @@
           },
           "provenance": {
             "additionalProperties": false,
-            "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+            "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
             "properties": {
               "citation": {
                 "description": "Citação/atribuição pronta para uso",
@@ -6437,11 +6423,11 @@
                 "type": "array"
               },
               "retrieval": {
-                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                 "oneOf": [
                   {
                     "additionalProperties": false,
-                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                    "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                     "properties": {
                       "anomalies": {
                         "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -6547,7 +6533,6 @@
               "source_url",
               "data_vintage",
               "retrieved_at",
-              "retrieval",
               "citation",
               "license"
             ],
@@ -6640,7 +6625,7 @@
             "description": "Um bloco por procedência que contribuiu com esta resposta (bloco de proveniência do portfólio; licenças nunca se fundem)",
             "items": {
               "additionalProperties": false,
-              "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+              "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
               "properties": {
                 "citation": {
                   "description": "Citação/atribuição pronta para uso",
@@ -6736,11 +6721,11 @@
                   "type": "array"
                 },
                 "retrieval": {
-                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                   "oneOf": [
                     {
                       "additionalProperties": false,
-                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                       "properties": {
                         "anomalies": {
                           "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -6846,7 +6831,6 @@
                 "source_url",
                 "data_vintage",
                 "retrieved_at",
-                "retrieval",
                 "citation",
                 "license"
               ],
@@ -6916,7 +6900,7 @@
             "description": "Um bloco por procedência que contribuiu com esta resposta (bloco de proveniência do portfólio; licenças nunca se fundem)",
             "items": {
               "additionalProperties": false,
-              "description": "Bloco de proveniência: fonte, URL, competência, extração, diagnóstico de origem, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
+              "description": "Bloco de proveniência: fonte, URL, competência, extração, citação e licença; e, só quando há o que dizer, de onde veio cada parte, avisos da fonte, o que o servidor calculou e se o dado ainda pode mudar",
               "properties": {
                 "citation": {
                   "description": "Citação/atribuição pronta para uso",
@@ -7012,11 +6996,11 @@
                   "type": "array"
                 },
                 "retrieval": {
-                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade; null quando o servidor não mede",
+                  "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite; null quando o servidor não mede",
                   "oneOf": [
                     {
                       "additionalProperties": false,
-                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; unstable=true pede ao agente que trate o dado como obtido com dificuldade",
+                      "description": "Diagnóstico de origem da chamada: como o dado foi obtido. Medição real do servidor; só na linha 1.x do contrato; a 2.0 não o emite",
                       "properties": {
                         "anomalies": {
                           "description": "Anomalias superadas até o sucesso, somadas por classe, em ordem fixa; [] se nenhuma",
@@ -7122,7 +7106,6 @@
                 "source_url",
                 "data_vintage",
                 "retrieved_at",
-                "retrieval",
                 "citation",
                 "license"
               ],
