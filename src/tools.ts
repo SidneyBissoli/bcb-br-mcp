@@ -1024,6 +1024,7 @@ export async function handleIndicadoresAtuais(
       { codigo: 24364, nome: "IBC-Br (com ajuste sazonal)" }
     ];
 
+    const excecoes: unknown[] = [];
     const resultados = await Promise.all(
       indicadores.map(async (ind) => {
         try {
@@ -1043,10 +1044,18 @@ export async function handleIndicadoresAtuais(
           }
           return { indicador: ind.nome, codigo: ind.codigo, erro: "Sem dados disponíveis" };
         } catch (err) {
+          excecoes.push(err);
           return { indicador: ind.nome, codigo: ind.codigo, erro: err instanceof Error ? err.message : "Erro desconhecido" };
         }
       })
     );
+
+    // Um indicador que falha não derruba os demais; TODOS falhando é falha da tool. Até a
+    // 2.1.0 o painel inteiro recusado saía como sucesso, e a telemetria contou 0 erros em
+    // 134 chamadas na semana em que o firewall do BCB recusou todas (29/11/2026).
+    if (excecoes.length === indicadores.length) {
+      return erroDeExcecao("Erro ao consultar indicadores: nenhum dos indicadores respondeu", excecoes[0]);
+    }
 
     return resultadoComProveniencia(
       { consultadoEm: new Date().toISOString(), indicadores: resultados },
@@ -1159,6 +1168,8 @@ export async function handleComparar(
     // Observações ORIGINAIS de cada série, para a competência da proveniência.
     const originais = new Map<number, Array<{ data: string }>>();
     let harmonizacao: Record<string, unknown> | undefined;
+    // Exceção de cada série que falhou ao buscar (recusa e "sem dados" não entram).
+    const excecoes = new Map<number, unknown>();
 
     const resultados = await Promise.all(
       args.codigos.map(async (codigo) => {
@@ -1242,6 +1253,7 @@ export async function handleComparar(
             maximo, minimo, media
           };
         } catch (err) {
+          excecoes.set(codigo, err);
           return { codigo, nome: serieInfo?.nome || `Série ${codigo}`, erro: err instanceof Error ? err.message : "Erro desconhecido" };
         }
       })
@@ -1249,6 +1261,20 @@ export async function handleComparar(
 
     const seriesComDados = resultados.filter(r => !("erro" in r));
     const seriesComErro = resultados.filter(r => "erro" in r);
+
+    // Meia comparação ainda é útil; NENHUMA série lida porque a origem falhou é falha da
+    // tool, não um ranking vazio com cara de sucesso (mesma regra de bcb_focus_referencias).
+    if (seriesComDados.length === 0 && excecoes.size > 0) {
+      const outras = seriesComErro
+        .filter(r => !excecoes.has(r.codigo))
+        .map(r => ` Série ${r.codigo}: ${"erro" in r ? r.erro : ""}.`)
+        .join("");
+      const [primeira] = excecoes.values();
+      return erroDeExcecao(
+        `Erro ao comparar séries: nenhuma das ${args.codigos.length} séries pôde ser lida.${outras} Falha da consulta`,
+        primeira
+      );
+    }
 
     const seriesOrdenadas = [...seriesComDados].sort((a, b) => {
       const varA = "variacaoPercentual" in a && typeof a.variacaoPercentual === "number" ? a.variacaoPercentual : 0;
