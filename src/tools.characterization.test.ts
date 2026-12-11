@@ -28,6 +28,7 @@ import {
   type ToolResult
 } from "./tools.js";
 import { _resetCatalogo } from "./catalog.js";
+import { classeAnexada } from "./call-shape.js";
 
 // ==================== fetch mock ====================
 
@@ -405,6 +406,32 @@ describe("bcb_indicadores_atuais", () => {
 
     expect(selic).toEqual({ indicador: "Selic - meta Copom (% a.a.)", codigo: 432, data: "01/03/2020", valor: 4.25 });
   });
+
+  // 29/11/2026: o firewall do BCB recusou os cinco, e a tool respondia como sucesso
+  // (0 erros em 134 chamadas na telemetria da semana).
+  it("os CINCO indicadores recusados: erro da tool, classe `fonte`", async () => {
+    mockFetch([["/dados/", { __status: 403 }]]);
+
+    const r = await call("bcb_indicadores_atuais");
+
+    expect(r.isError).toBe(true);
+    expect(classeAnexada(r)).toBe("fonte");
+    expect(r.content[0].text).toContain("nenhum dos indicadores respondeu");
+    expect(r.content[0].text).toContain("HTTP 403");
+  });
+
+  it("quatro recusados e um respondido: ainda é resposta, com o erro em cada item", async () => {
+    mockFetch([
+      ["bcdata.sgs.433/dados/ultimos/1", [{ data: "01/03/2020", valor: "0.07" }]],
+      ["/dados/", { __status: 403 }]
+    ]);
+
+    const out = structured(await call("bcb_indicadores_atuais"));
+    const itens = out.indicadores as Array<Record<string, unknown>>;
+
+    expect(itens.filter(i => "erro" in i)).toHaveLength(4);
+    expect(itens.find(i => i.codigo === 433)?.valor).toBe(0.07);
+  });
 });
 
 // ==================== bcb_variacao — GATE da arbitragem 4 ====================
@@ -761,6 +788,26 @@ describe("bcb_comparar (gate mcp-stats)", () => {
     );
 
     expect(out.erros).toEqual([{ codigo: 433, nome: "IPCA - Variação mensal", erro: "Sem dados no período" }]);
+  });
+
+  it("NENHUMA série lida porque a origem recusou: erro da tool, não ranking vazio", async () => {
+    mockFetch([["/dados", { __status: 403 }]]);
+
+    const r = await call("bcb_comparar", { codigos: [433, 189], dataInicial: "2020-01-01", dataFinal: "2020-02-28" });
+
+    expect(r.isError).toBe(true);
+    expect(classeAnexada(r)).toBe("fonte");
+    expect(r.content[0].text).toContain("nenhuma das 2 séries pôde ser lida");
+  });
+
+  it("uma recusada pela origem e outra por contrato: o erro traz os dois motivos", async () => {
+    mockFetch([["/dados", { __status: 403 }]]);
+
+    const r = await call("bcb_comparar", { codigos: [433, 13522], dataInicial: "2020-01-01", dataFinal: "2020-02-28" });
+
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain("HTTP 403");
+    expect(r.content[0].text).toContain("Série 13522:");
   });
 });
 

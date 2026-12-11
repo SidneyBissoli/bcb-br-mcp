@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`bcb_indicadores_atuais` e `bcb_comparar` respondiam como sucesso quando NADA respondeu.** Com a origem
+  recusando tudo (firewall do BCB, desde 28/11/2026), a primeira devolvia cinco erros dentro de uma resposta
+  sem `isError`, e a segunda um ranking vazio. O cliente lia sucesso e a telemetria contou 0 erros em 134
+  chamadas na semana de 29/11. Agora a falha de TODAS as consultas é erro da tool, com a classe da causa; falha
+  parcial segue como antes, com o erro no item. É a regra que `bcb_focus_referencias` já seguia.
+
 ### Changed
 
 - **Sentinela dos `overrides` do npm**, pela peça comum (`@sbissoli/mcp-tool-tests` 0.6.0, `suiteDosOverrides`): o teste `overrides-sentinela.test.ts` reprova, dizendo qual remover, quando o terceiro consertou e um override ficou redundante, ou ninguém mais puxa a dependência. Todo remendo de terceiro passa a ter quem avise que pode sair (pedido do dono, 05/12/2026).
