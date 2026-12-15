@@ -101,6 +101,7 @@ export {
   CONFIG,
   WORKER_CONFIG,
   calculateVariation,
+  configurarDesvio,
   erroDeExcecao,
   erroResult,
   fetchBcbApi,
