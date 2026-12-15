@@ -32,4 +32,12 @@ export interface Env {
    * janela de 15 min da verificação de posse. Ausente = a rota responde 404.
    */
   MCPINDEX_CHALLENGE?: string;
+  /**
+   * Intermediário fora da Cloudflare para o 403 do firewall do BCB (plano B,
+   * 14/12/2026; `configurarDesvio` em src/shared.ts). `RELAY_URL` é var do
+   * wrangler.jsonc; `RELAY_KEY`, segredo (`wrangler secret put RELAY_KEY`).
+   * Sem os dois, o desvio fica desligado e o 403 chega ao usuário como antes.
+   */
+  RELAY_URL?: string;
+  RELAY_KEY?: string;
 }

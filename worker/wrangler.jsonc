@@ -18,7 +18,11 @@
   "routes": [{ "pattern": "bcb.sidneybissoli.com", "custom_domain": true }],
 
   "vars": {
-    "ALLOWED_ORIGIN": "*"
+    "ALLOWED_ORIGIN": "*",
+    // Plano B do 403 do firewall do BCB contra a rede da Cloudflare (14/12/2026):
+    // intermediário Caddy numa VPS da Hetzner, só os 3 hosts do BCB, só com a
+    // chave (segredo RELAY_KEY). Usado só quando o pedido direto volta 403.
+    "RELAY_URL": "https://bcb-relay.sidneybissoli.com"
   },
 
   // Estatísticas de uso — Durable Object singleton com storage SQLite (src/usage.ts).
