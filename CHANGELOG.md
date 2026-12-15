@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **O servidor hospedado volta a responder apesar do 403 do firewall do BCB contra a rede da Cloudflare.**
+  Desde 29/11/2026 (Olinda) e 02/12/2026 (SGS) todo pedido que sai da Cloudflare recebe 403, e o Worker não
+  escolhe o IP de saída. O ponto único de rede (`fetchComDesvio`, em `shared.ts`) passa a refazer o pedido
+  que voltou 403 por um intermediário fora da Cloudflare (Caddy numa VPS própria, que só repassa aos três
+  hosts do BCB e só com a chave combinada). O pedido vai sempre primeiro direto: se o BCB liberar a
+  Cloudflare, o desvio deixa de ser usado sozinho. Sem a marca do intermediário (fora do ar, chave errada),
+  o usuário recebe o 403 original, com a mensagem de sempre — nunca um "série não encontrada" falso. Só o
+  Worker liga o desvio (`RELAY_URL` + segredo `RELAY_KEY`); o pacote npm não muda. Medido em 14/12/2026 de
+  dentro da Cloudflare: direto 403, pelo intermediário 200, no SGS e na Olinda.
 - **`bcb_indicadores_atuais` e `bcb_comparar` respondiam como sucesso quando NADA respondeu.** Com a origem
   recusando tudo (firewall do BCB, desde 28/11/2026), a primeira devolvia cinco erros dentro de uma resposta
   sem `isError`, e a segunda um ranking vazio. O cliente lia sucesso e a telemetria contou 0 erros em 134

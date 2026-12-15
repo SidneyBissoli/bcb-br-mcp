@@ -1,6 +1,6 @@
 # Privacy Policy — bcb-br-mcp
 
-**Effective date:** 2026-08-15 · **Service:** `https://bcb.sidneybissoli.com/mcp` (remote MCP server; the historical `https://bcb.sidneybissoli.workers.dev` serves the same code)
+**Effective date:** 2026-12-14 · **Service:** `https://bcb.sidneybissoli.com/mcp` (remote MCP server; the historical `https://bcb.sidneybissoli.workers.dev` serves the same code)
 
 This service provides read-only access to public economic data of the Central
 Bank of Brazil (Banco Central do Brasil — BCB): the SGS time series, the Focus
@@ -49,6 +49,17 @@ you. Upstreams contacted at runtime:
 - **Portal de Dados Abertos** (`dadosabertos.bcb.gov.br`, CKAN) — series
   index used by the search tool; the index is cached in memory for 24 hours
   (metadata only, no observations, no user data)
+
+**Relay (since 2026-12-14).** The BCB firewall rejects requests coming from
+Cloudflare's network. When a request to one of the hosts above is rejected that
+way (HTTP 403), the server repeats it through a relay operated by the same
+author on a dedicated virtual server at Hetzner Online (Germany), reachable only
+with a shared key and forwarding only to these three hosts. The relay receives
+the same request URL that would go to the BCB (series codes, dates, indicators,
+currencies, search terms) from the Cloudflare server — never your identity or
+IP address — and keeps no access log. Hetzner, as hosting provider, may process
+connection metadata per its own
+[privacy policy](https://www.hetzner.com/legal/privacy-policy/).
 
 The curated catalog of 135 series is bundled — listing and describing it never
 leaves the server.
