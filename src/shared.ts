@@ -426,8 +426,89 @@ export function upstreamBcb(
     inspectBody: (_res, body) => (ehEnvelopeDeErro(body) ? "malformed_body" : null),
     // Ligação TARDIA ao `fetch` global: os testes o dublam depois de o módulo
     // carregar, e a guarda sem rede do worker também.
-    fetchImpl: (input, init) => globalThis.fetch(input, init)
+    fetchImpl: fetchComDesvio
   });
+}
+
+/**
+ * Desvio do 403 do firewall do BCB por um intermediário fora da Cloudflare.
+ *
+ * Desde 29/11/2026 (Olinda) e 02/12/2026 (SGS) o firewall do BCB (Azure Front
+ * Door) recusa com 403 todo pedido que sai da rede da Cloudflare, e o Worker
+ * não escolhe o IP de saída. Medido em 14/12/2026, de dentro da Cloudflare:
+ * direto 403, pelo intermediário (Caddy numa VPS da Hetzner, só os três hosts
+ * abaixo, só com a chave) 200 — SGS e Olinda.
+ *
+ * Só o Worker chama `configurarDesvio`: o stdio sai do computador do usuário e
+ * nunca precisa dele. O pedido vai PRIMEIRO direto; o desvio só entra no 403.
+ * Se o BCB liberar a Cloudflare, o desvio para de ser usado sozinho.
+ */
+export interface DesvioBcb {
+  /** Base do intermediário, sem barra final (ex.: https://bcb-relay.exemplo.com). */
+  readonly base: string;
+  /** Chave combinada, enviada em `X-Relay-Key`. */
+  readonly chave: string;
+}
+
+let desvio: DesvioBcb | undefined;
+
+/** Liga (ou desliga, com `undefined`) o desvio. O Worker chama a cada requisição. */
+export function configurarDesvio(config: DesvioBcb | undefined): void {
+  desvio = config?.base && config.chave ? { base: config.base.replace(/\/+$/, ""), chave: config.chave } : undefined;
+}
+
+/** Os únicos hosts que o intermediário aceita (o Caddyfile dele tem a mesma lista). */
+export const HOSTS_DO_DESVIO: ReadonlySet<string> = new Set([
+  "api.bcb.gov.br",
+  "olinda.bcb.gov.br",
+  "dadosabertos.bcb.gov.br"
+]);
+
+/** Cabeçalho que o intermediário põe em toda resposta que veio do BCB. */
+export const MARCA_DO_DESVIO = "x-relay";
+
+function urlDoPedido(input: string | URL | Request): URL {
+  if (typeof input === "string") return new URL(input);
+  if (input instanceof URL) return input;
+  return new URL(input.url);
+}
+
+/**
+ * `fetch` com o desvio. Se o intermediário não responder com a marca dele
+ * (fora do ar, chave errada, 404 dele), devolve o 403 ORIGINAL — o erro que o
+ * usuário vê continua sendo o do firewall, não um "série não encontrada" falso.
+ */
+export async function fetchComDesvio(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const resposta = await globalThis.fetch(input, init);
+  const config = desvio;
+  if (resposta.status !== 403 || config === undefined) return resposta;
+
+  const url = urlDoPedido(input);
+  if (!HOSTS_DO_DESVIO.has(url.host)) return resposta;
+
+  // O corpo do 403 traz o código de erro do BCB (x-azure-ref) que a mensagem cita.
+  const corpo403 = await resposta.text();
+  const original = () => new Response(corpo403, { status: 403, statusText: resposta.statusText, headers: resposta.headers });
+
+  const headers = new Headers(init?.headers);
+  headers.set("X-Relay-Key", config.chave);
+  try {
+    const pelaVia = await globalThis.fetch(`${config.base}/${url.host}${url.pathname}${url.search}`, {
+      ...init,
+      headers
+    });
+    if (pelaVia.headers.get(MARCA_DO_DESVIO) === null) {
+      await pelaVia.body?.cancel();
+      console.error(`Desvio do 403 sem resposta do BCB (intermediário respondeu ${pelaVia.status}).`);
+      return original();
+    }
+    return pelaVia;
+  } catch (erro) {
+    // Abort do orçamento da chamada não é falha do desvio: propaga.
+    if (init?.signal?.aborted) throw erro;
+    console.error(`Desvio do 403 falhou: ${erro instanceof Error ? erro.message : String(erro)}`);
+    return original();
+  }
 }
 
 /** A política de repetição é a padrão do pacote; aqui só entra o log que já existia. */

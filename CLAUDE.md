@@ -365,6 +365,11 @@ Secrets necessários: `NPM_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_I
   `navigator.userAgent` do workerd). O npm/stdio não é afetado. O smoke pós-deploy fica VERMELHO
   enquanto durar — de propósito: o produto hospedado está quebrado (a sonda do runner vê a fonte de pé).
   Para medir de dentro da Cloudflare sem deploy: um script mínimo em `wrangler dev --remote`.
+  **Plano B no ar desde 14/12/2026:** o Worker refaz o pedido que voltou 403 pelo intermediário
+  `https://bcb-relay.sidneybissoli.com` (Caddy numa VPS da Hetzner, projeto `senado` do hcloud, máquina
+  `bcb-relay` SÓ para isto; rotas `/<host-do-BCB>/<caminho>`, só GET, só com `X-Relay-Key`; responde com
+  `X-Relay: bcb` o que veio do BCB). `fetchComDesvio`/`configurarDesvio` em `shared.ts`; ligado por
+  `RELAY_URL` (wrangler.jsonc) + segredo `RELAY_KEY`. Sem a marca `X-Relay`, devolve o 403 original.
 - **O Olinda não pagina e não conta.** Sem `@odata.nextLink`, sem page size
   padrão, sem corte server-side, e `$count=true` é ignorado (contamos
   client-side). Consulta sem filtro NÃO completa — por isso as tools de Focus

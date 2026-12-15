@@ -22,6 +22,7 @@ import { logger } from "./logger.js";
 import { origensAceitas } from "./origin.js";
 import { checkRateLimit } from "./rate-limit.js";
 import { unknownCursorError } from "../../dist/pagination.js";
+import { configurarDesvio } from "../../dist/tools.js";
 import { buildServer } from "./server.js";
 import { buildStatus } from "./status.js";
 import type { Env } from "./types.js";
@@ -53,6 +54,8 @@ export default {
     let url = new URL(request.url);
     const start = Date.now();
     const record = createUsageRecorder(env, ctx);
+    // Plano B do 403 da Cloudflare: o desvio vale para esta requisição (env é por requisição).
+    configurarDesvio(env.RELAY_URL && env.RELAY_KEY ? { base: env.RELAY_URL, chave: env.RELAY_KEY } : undefined);
 
     // COMPATIBILIDADE (fase bcb, fundação): o worker artesanal anterior servia
     // o JSON-RPC do MCP em `POST /`, e é isso que o README publicou desde
