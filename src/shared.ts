@@ -454,7 +454,14 @@ let desvio: DesvioBcb | undefined;
 
 /** Liga (ou desliga, com `undefined`) o desvio. O Worker chama a cada requisição. */
 export function configurarDesvio(config: DesvioBcb | undefined): void {
-  desvio = config?.base && config.chave ? { base: config.base.replace(/\/+$/, ""), chave: config.chave } : undefined;
+  if (!config?.base || !config.chave) {
+    desvio = undefined;
+    return;
+  }
+  // Sem regex: CodeQL acusa `/\/+$/` de lentidão com muitas barras.
+  let base = config.base;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  desvio = { base, chave: config.chave };
 }
 
 /** Os únicos hosts que o intermediário aceita (o Caddyfile dele tem a mesma lista). */
