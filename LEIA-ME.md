@@ -102,10 +102,6 @@ Modelos prontos que o servidor fornece como **prompts** MCP:
 
 ## Instalação
 
-### Via Smithery (recomendado)
-
-Acesse [bcb-br-mcp no Smithery](https://smithery.ai/servers/sidneybissoli/bcb-br-mcp) e siga as instruções de instalação para o seu cliente MCP.
-
 ### Via URL (Claude.ai, Claude Desktop, qualquer cliente MCP)
 
 Use o endpoint HTTP diretamente, sem instalar nada:

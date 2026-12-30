@@ -103,10 +103,6 @@ Ready-made templates the server provides as MCP **prompts**:
 
 ## Installation
 
-### Via Smithery (recommended)
-
-Visit [bcb-br-mcp on Smithery](https://smithery.ai/servers/sidneybissoli/bcb-br-mcp) and follow the installation instructions for your MCP client.
-
 ### Via URL (Claude.ai, Claude Desktop, any MCP client)
 
 Use the HTTP endpoint directly, no installation required:
